@@ -13,6 +13,11 @@ class SessionStatusEnum(str, Enum):
     CERRADO = "CERRADO"
 
 
+class ExportFormatEnum(str, Enum):
+    CSV = "csv"
+    XLSX = "xlsx"
+
+
 class WorkoutSessionBase(BaseModel):
     user_id: Optional[int] = Field(None, gt=0, description="ID del usuario que realiza la sesión")
     week_id: Optional[int] = Field(None, gt=0, description="ID de la semana de entrenamiento")
