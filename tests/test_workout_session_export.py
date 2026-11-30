@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from openpyxl import load_workbook
+from pytest_bdd import given, scenarios, then, when
 
 from app.models.app_user_model import AppUserModel, RoleUser
 from app.models.audit_model import AuditAction, AuditModel
@@ -14,6 +15,9 @@ from app.models.workout_model import ExerciseType, WorkoutModel
 from app.models.workout_session_model import SessionStatus, WorkoutSessionModel
 from app.models.workout_set_model import WorkoutSetModel
 from tests.conftest import create_auth_headers
+
+
+scenarios("../features/session_export.feature")
 
 
 @pytest.fixture(autouse=True)
@@ -130,6 +134,9 @@ def test_export_workout_session_csv(client, db_session, test_user, export_sessio
     assert rows[1][18] == "'+buena serie"
     assert rows[2][6] == "Plancha Export"
     assert rows[2][12] == "45"
+    assert rows[0][-1] == "volume_unit"
+    assert rows[1][-1] == "kg·rep"
+    assert rows[2][-1] == "kg·s"
 
     audit_entry = (
         db_session.query(AuditModel)
@@ -169,7 +176,9 @@ def test_export_workout_session_xlsx(client, db_session, test_user, export_sessi
     assert summary_map["Observación"] == "'=cmd|'/C calc'!A0"
     assert summary_map["Total series"] == 2
     assert summary_map["Series completadas"] == 1
-    assert summary_map["Volumen total (kg)"] == pytest.approx(4487.5)
+    assert "Volumen total (kg)" not in summary_map
+    assert summary_map["Dynamic volume (kg·rep)"] == pytest.approx(640)
+    assert summary_map["Isometric volume (kg·s)"] == pytest.approx(3847.5)
 
     sets_ws = workbook["Series"]
     assert sets_ws.max_row == 3
@@ -177,6 +186,11 @@ def test_export_workout_session_xlsx(client, db_session, test_user, export_sessi
     assert sets_ws.cell(row=2, column=14).value == "'+buena serie"
     assert sets_ws.cell(row=3, column=2).value == "Plancha Export"
     assert sets_ws.cell(row=3, column=8).value == 45
+    assert sets_ws.cell(row=1, column=12).value == "Volume"
+    assert sets_ws.cell(row=1, column=15).value == "Volume unit"
+    assert sets_ws.cell(row=2, column=15).value == "kg·rep"
+    assert sets_ws.cell(row=3, column=15).value == "kg·s"
+    assert sets_ws.auto_filter.ref == "A1:O3"
 
     audit_entry = (
         db_session.query(AuditModel)
@@ -213,6 +227,9 @@ def test_export_empty_session_returns_headers_only(client, db_session, test_user
     workbook = load_workbook(io.BytesIO(xlsx_resp.content))
     assert workbook.sheetnames == ["Resumen", "Series"]
     assert workbook["Series"].max_row == 1
+    summary = read_export_summary(workbook)
+    assert summary["Dynamic volume (kg·rep)"] == 0
+    assert summary["Isometric volume (kg·s)"] == 0
 
 
 def test_export_private_session_of_another_user_returns_404(client, db_session):
@@ -278,3 +295,180 @@ def test_export_public_session_of_another_user_succeeds(client, db_session):
 def test_export_invalid_format_returns_422(client, export_session_with_sets):
     response = client.get(f"/workout-sessions/{export_session_with_sets.id}/export?format=pdf")
     assert response.status_code == 422
+
+
+def read_export_summary(workbook):
+    return dict(workbook["Resumen"].iter_rows(min_row=2, values_only=True))
+
+
+@pytest.mark.parametrize("export_format", ["csv", "xlsx"])
+@pytest.mark.parametrize("viewer", ["owner", "other_client", "admin"])
+def test_export_respects_related_resource_privacy(
+    client, db_session, test_user, user_factory, export_session_with_sets, export_format, viewer
+):
+    session = export_session_with_sets
+    session.public = True
+    exercise = db_session.query(WorkoutModel).filter_by(name="Press Banca Export").one()
+    exercise.public = False
+    db_session.commit()
+    users = {
+        "owner": test_user,
+        "other_client": user_factory(),
+        "admin": user_factory(role="ADMIN"),
+    }
+    actor = users[viewer]
+    client.headers.update(create_auth_headers(actor))
+
+    if viewer == "other_client":
+        assert client.get(f"/mesocycles/{session.week.mesocycle_id}").status_code == 404
+        assert client.get(f"/training-weeks/{session.week_id}").status_code == 404
+        assert client.get(f"/workouts/{exercise.id}").status_code == 404
+
+    response = client.get(f"/workout-sessions/{session.id}/export?format={export_format}")
+    assert response.status_code == 200
+    can_read_private = viewer != "other_client"
+
+    if export_format == "csv":
+        rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+        assert len(rows) == 2
+        assert rows[0]["exercise_name"] == (exercise.name if can_read_private else "")
+        assert rows[1]["exercise_name"] == "Plancha Export"
+        assert rows[0]["volume_load"] == "640.000"
+    else:
+        workbook = load_workbook(io.BytesIO(response.content))
+        summary = read_export_summary(workbook)
+        assert summary["Mesociclo"] == ("Mesociclo Hipertrofia" if can_read_private else None)
+        assert summary["Semana"] == (2 if can_read_private else None)
+        assert summary["Usuario"] == (test_user.name if can_read_private else str(test_user.id))
+        assert workbook["Series"].cell(2, 2).value == (exercise.name if can_read_private else None)
+        assert workbook["Series"].max_row == 3
+        assert summary["Dynamic volume (kg·rep)"] == 640
+
+    audit_entry = db_session.query(AuditModel).filter_by(
+        entity="workout_session", record_id=str(session.id), action=AuditAction.EXPORT
+    ).one()
+    assert audit_entry.user_id == actor.id
+
+
+def test_session_owner_cannot_export_another_users_private_exercise_name(
+    client, db_session, user_factory, export_session_with_sets
+):
+    exercise = db_session.query(WorkoutModel).filter_by(name="Press Banca Export").one()
+    exercise.created_by = user_factory().id
+    exercise.public = False
+    db_session.commit()
+
+    response = client.get(f"/workout-sessions/{export_session_with_sets.id}/export?format=csv")
+    assert response.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert rows[0]["exercise_name"] == ""
+    assert rows[0]["volume_load"] == "640.000"
+
+
+def test_xlsx_export_handles_control_characters_accepted_by_api(
+    client, db_session, export_session_with_sets
+):
+    session_id = export_session_with_sets.id
+    response = client.put(
+        f"/workout-sessions/{session_id}",
+        json={"title": "\u0001=1+1", "observation": "Before\u000bAfter\nNext"},
+    )
+    assert response.status_code == 200
+    workout_set = db_session.query(WorkoutSetModel).filter_by(
+        session_id=session_id, exercise_order=1
+    ).one()
+    workout_set.note = "Before\u000eAfter"
+    db_session.commit()
+
+    response = client.get(f"/workout-sessions/{session_id}/export?format=xlsx")
+    assert response.status_code == 200
+    workbook = load_workbook(io.BytesIO(response.content))
+    summary = read_export_summary(workbook)
+    assert summary["Título"] == "'=1+1"
+    assert summary["Observación"] == "BeforeAfter\nNext"
+    assert workbook["Series"].cell(2, 14).value == "BeforeAfter"
+    assert workbook["Resumen"].cell(4, 2).data_type == "s"
+    db_session.refresh(export_session_with_sets)
+    assert export_session_with_sets.observation == "Before\u000bAfter\nNext"
+
+
+@pytest.mark.parametrize("exercise_type", [ExerciseType.DYNAMIC, ExerciseType.ISOMETRIC])
+def test_xlsx_totals_handle_single_type_and_null_volume(
+    client, db_session, export_session_with_sets, exercise_type
+):
+    session_id = export_session_with_sets.id
+    for workout_set, exercise in db_session.query(WorkoutSetModel, WorkoutModel).join(
+        WorkoutModel, WorkoutSetModel.exercise_id == WorkoutModel.id
+    ).filter(WorkoutSetModel.session_id == session_id):
+        if exercise.type != exercise_type:
+            db_session.delete(workout_set)
+        else:
+            workout_set.volume_load = None
+    db_session.commit()
+
+    response = client.get(f"/workout-sessions/{session_id}/export?format=xlsx")
+    assert response.status_code == 200
+    summary = read_export_summary(load_workbook(io.BytesIO(response.content)))
+    assert summary["Dynamic volume (kg·rep)"] == 0
+    assert summary["Isometric volume (kg·s)"] == 0
+
+
+@given("a public session linked to private planning and a private exercise", target_fixture="exported_session")
+def public_session_with_private_resources(db_session, export_session_with_sets):
+    export_session_with_sets.public = True
+    exercise = db_session.query(WorkoutModel).filter_by(name="Press Banca Export").one()
+    exercise.public = False
+    db_session.commit()
+    return export_session_with_sets
+
+
+@given("another authenticated client")
+def authenticate_export_viewer(client, user_factory):
+    client.headers.update(create_auth_headers(user_factory()))
+
+
+@given("a session with XML control characters", target_fixture="exported_session")
+def session_with_xml_controls(client, export_session_with_sets):
+    response = client.put(
+        f"/workout-sessions/{export_session_with_sets.id}",
+        json={"observation": "Before\u0001After"},
+    )
+    assert response.status_code == 200
+    return export_session_with_sets
+
+
+@given("a session with dynamic and isometric sets", target_fixture="exported_session")
+def mixed_exercise_session(export_session_with_sets):
+    return export_session_with_sets
+
+
+@when("I export the session to Excel", target_fixture="export_workbook")
+def export_session_to_excel(client, exported_session):
+    response = client.get(f"/workout-sessions/{exported_session.id}/export?format=xlsx")
+    assert response.status_code == 200
+    return load_workbook(io.BytesIO(response.content))
+
+
+@then("private planning and exercise names are hidden while set metrics are preserved")
+def assert_related_resources_are_hidden(export_workbook):
+    summary = read_export_summary(export_workbook)
+    assert summary["Mesociclo"] is None
+    assert summary["Semana"] is None
+    assert export_workbook["Series"].cell(2, 2).value is None
+    assert export_workbook["Series"].cell(2, 12).value == 640
+    assert export_workbook["Series"].max_row == 3
+
+
+@then("the observation is exported without invalid XML characters")
+def assert_xml_controls_are_removed(export_workbook):
+    assert read_export_summary(export_workbook)["Observación"] == "BeforeAfter"
+
+
+@then("dynamic and isometric volumes have separate totals and units")
+def assert_volumes_are_separated(export_workbook):
+    summary = read_export_summary(export_workbook)
+    assert summary["Dynamic volume (kg·rep)"] == 640
+    assert summary["Isometric volume (kg·s)"] == 3847.5
+    assert "Volumen total (kg)" not in summary
+    assert export_workbook["Series"].cell(2, 15).value == "kg·rep"
+    assert export_workbook["Series"].cell(3, 15).value == "kg·s"
