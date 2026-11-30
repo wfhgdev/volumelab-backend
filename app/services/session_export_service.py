@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -9,9 +10,17 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from app.schemas.workout_session_schema import ExportFormatEnum
+from app.schemas.workout_set_schema import WorkoutSetExerciseType
 
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+_INVALID_XML_CHARACTERS = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]"
+)
+_VOLUME_UNITS = {
+    WorkoutSetExerciseType.DINAMICO: "kg·rep",
+    WorkoutSetExerciseType.ISOMETRICO: "kg·s",
+}
 
 
 @dataclass(frozen=True)
@@ -34,7 +43,7 @@ class SessionExportMetadata:
 @dataclass(frozen=True)
 class SessionExportSetItem:
     exercise_order: int
-    exercise_name: str
+    exercise_name: str | None
     exercise_type: str
     set_number: int
     added_weight_kg: Decimal | None
@@ -60,6 +69,11 @@ def sanitize_spreadsheet_text(value: str | None) -> str:
 
 def _decimal_to_float(value: Decimal | None) -> float | None:
     return float(value) if value is not None else None
+
+
+def sanitize_xlsx_text(value: str | None) -> str:
+    clean_value = _INVALID_XML_CHARACTERS.sub("", value) if value is not None else None
+    return sanitize_spreadsheet_text(clean_value)
 
 
 def _decimal_to_str(value: Decimal | None) -> str:
@@ -113,6 +127,7 @@ def build_session_csv(
             "volume_load",
             "completed",
             "note",
+            "volume_unit",
         ]
     )
 
@@ -142,6 +157,7 @@ def build_session_csv(
                 _decimal_to_str(item.volume_load),
                 item.completed,
                 sanitize_spreadsheet_text(item.note),
+                _VOLUME_UNITS[item.exercise_type],
             ]
         )
 
@@ -161,22 +177,36 @@ def build_session_xlsx(
 
     total_sets = len(sets)
     completed_sets = sum(1 for item in sets if item.completed)
-    total_volume = sum(
-        (item.volume_load for item in sets if item.volume_load is not None),
+    dynamic_volume = sum(
+        (
+            item.volume_load
+            for item in sets
+            if item.exercise_type == WorkoutSetExerciseType.DINAMICO
+            and item.volume_load is not None
+        ),
+        Decimal("0"),
+    )
+    isometric_volume = sum(
+        (
+            item.volume_load
+            for item in sets
+            if item.exercise_type == WorkoutSetExerciseType.ISOMETRICO
+            and item.volume_load is not None
+        ),
         Decimal("0"),
     )
 
     summary_rows: list[tuple[str, Any]] = [
         ("ID Sesión", metadata.session_id),
-        ("Usuario", sanitize_spreadsheet_text(metadata.user_name)),
-        ("Título", sanitize_spreadsheet_text(metadata.title)),
+        ("Usuario", sanitize_xlsx_text(metadata.user_name)),
+        ("Título", sanitize_xlsx_text(metadata.title)),
         ("Fecha", metadata.session_date.isoformat()),
         ("Estado", metadata.status),
         ("Pública", "Sí" if metadata.public else "No"),
         ("Peso corporal (kg)", _decimal_to_float(metadata.current_bodyweight_kg)),
-        ("Mesociclo", sanitize_spreadsheet_text(metadata.mesocycle_name)),
+        ("Mesociclo", sanitize_xlsx_text(metadata.mesocycle_name)),
         ("Semana", metadata.week_order),
-        ("Observación", sanitize_spreadsheet_text(metadata.observation)),
+        ("Observación", sanitize_xlsx_text(metadata.observation)),
         ("Creada", metadata.created_at.isoformat(sep=" ", timespec="seconds")),
         (
             "Cerrada",
@@ -186,7 +216,8 @@ def build_session_xlsx(
         ),
         ("Total series", total_sets),
         ("Series completadas", completed_sets),
-        ("Volumen total (kg)", float(total_volume)),
+        ("Dynamic volume (kg·rep)", float(dynamic_volume)),
+        ("Isometric volume (kg·s)", float(isometric_volume)),
     ]
     for label, value in summary_rows:
         summary_ws.append([label, value])
@@ -205,9 +236,10 @@ def build_session_xlsx(
         "RIR",
         "1RM estimado (kg)",
         "% 1RM",
-        "Volumen (kg)",
+        "Volume",
         "Completada",
         "Nota",
+        "Volume unit",
     ]
     _write_bold_header(sets_ws, headers)
 
@@ -215,7 +247,7 @@ def build_session_xlsx(
         sets_ws.append(
             [
                 item.exercise_order,
-                sanitize_spreadsheet_text(item.exercise_name),
+                sanitize_xlsx_text(item.exercise_name),
                 item.exercise_type,
                 item.set_number,
                 _decimal_to_float(item.added_weight_kg),
@@ -227,12 +259,13 @@ def build_session_xlsx(
                 _decimal_to_float(item.one_rm_percentage),
                 _decimal_to_float(item.volume_load),
                 item.completed,
-                sanitize_spreadsheet_text(item.note),
+                sanitize_xlsx_text(item.note),
+                _VOLUME_UNITS[item.exercise_type],
             ]
         )
 
     sets_ws.freeze_panes = "A2"
-    sets_ws.auto_filter.ref = f"A1:N{max(len(sets) + 1, 1)}"
+    sets_ws.auto_filter.ref = f"A1:O{max(len(sets) + 1, 1)}"
     _adjust_column_widths(sets_ws)
 
     output = io.BytesIO()

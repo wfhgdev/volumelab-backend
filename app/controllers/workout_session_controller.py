@@ -285,7 +285,9 @@ def export_workout_session(
         db, workout_session_id, current_user=current_user
     )
 
-    owner = db.get(AppUserModel, workout_session.user_id)
+    unrestricted_access = current_user is None or is_admin(current_user)
+    can_read_owner = unrestricted_access or current_user.id == workout_session.user_id
+    owner = db.get(AppUserModel, workout_session.user_id) if can_read_owner else None
     if owner is not None:
         user_name = f"{owner.name} {owner.lastname}".strip() if owner.lastname else owner.name
     else:
@@ -296,10 +298,12 @@ def export_workout_session(
     if workout_session.week_id is not None:
         week = db.get(TrainingWeekModel, workout_session.week_id)
         if week is not None:
-            week_order = week.week_order
             mesocycle = db.get(MesocycleModel, week.mesocycle_id)
-            if mesocycle is not None:
+            if mesocycle is not None and (
+                unrestricted_access or mesocycle.user_id == current_user.id
+            ):
                 mesocycle_name = mesocycle.name
+                week_order = week.week_order
 
     set_rows = db.execute(
         select(WorkoutSetModel, WorkoutModel)
@@ -332,7 +336,11 @@ def export_workout_session(
     sets = [
         SessionExportSetItem(
             exercise_order=workout_set.exercise_order,
-            exercise_name=workout.name,
+            exercise_name=(
+                workout.name
+                if unrestricted_access or workout.public or workout.created_by == current_user.id
+                else None
+            ),
             exercise_type=(
                 workout.type.value
                 if hasattr(workout.type, "value")
