@@ -1,8 +1,10 @@
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 
 from app.core.config import settings
+from app.models.weight_history_model import WeightHistoryModel
 
 
 def test_register_creates_active_cliente(client):
@@ -23,8 +25,52 @@ def test_register_creates_active_cliente(client):
     assert data["email"] == email.lower()
     assert data["role"] == "CLIENTE"
     assert data["status"] == "ACTIVO"
+    assert data["initial_weight_kg"] is None
     assert "password" not in data
     assert "password_hash" not in data
+
+
+def test_register_with_initial_weight_creates_weight_history(client, db_session):
+    email = f"peso_{uuid4().hex}@volumelab.com"
+    payload = {
+        "name": "Nuevo",
+        "lastname": "Usuario",
+        "email": email,
+        "password": "Password123!",
+        "birth_date": "1995-06-15",
+        "gender": "HOMBRE",
+        "height_cm": 178,
+        "initial_weight_kg": 72.3,
+    }
+
+    response = client.post("/auth/register", json=payload)
+    assert response.status_code == 201
+
+    data = response.json()
+    assert Decimal(data["initial_weight_kg"]) == Decimal("72.30")
+
+    weight_rows = (
+        db_session.query(WeightHistoryModel)
+        .filter(WeightHistoryModel.user_id == data["id"])
+        .all()
+    )
+    assert len(weight_rows) == 1
+    assert weight_rows[0].weight_kg == Decimal("72.30")
+
+
+@pytest.mark.parametrize("invalid_weight", [0, -1, True, "72.555", "10000.00"])
+def test_register_rejects_invalid_initial_weight(client, invalid_weight):
+    email = f"bad_weight_{uuid4().hex}@volumelab.com"
+    response = client.post(
+        "/auth/register",
+        json={
+            "name": "Usuario",
+            "email": email,
+            "password": "Password123!",
+            "initial_weight_kg": invalid_weight,
+        },
+    )
+    assert response.status_code == 422
 
 
 @pytest.mark.parametrize("field, value", [
