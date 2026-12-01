@@ -11,6 +11,14 @@ Feature: Account registration and authentication
     And the stored password is hashed
     And registration creates one audit event for the new account
 
+  Scenario: Register an active client with an initial weight
+    When I register a new account with initial weight "74.50"
+    Then the response status is 201
+    And the response contains an active client without credentials
+    And the response returns initial weight "74.50"
+    And an initial weight history record of "74.50" is stored for the new account
+    And registration creates audit events for the new account and initial weight
+
   Scenario Outline: Reject privileged registration fields
     When I register with the forbidden field "<field>" set to "<value>"
     Then the response status is 422

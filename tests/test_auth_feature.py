@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from uuid import uuid4
 
 import jwt
@@ -9,6 +10,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, decode_access_token, verify_password
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction, AuditModel
+from app.models.weight_history_model import WeightHistoryModel
 
 
 scenarios("../features/auth.feature")
@@ -39,6 +41,12 @@ def existing_account(auth_context, role, status):
 @when("I register a new account")
 def register_account(auth_context):
     auth_context["response"] = auth_context["client"].post("/auth/register", json=auth_context["payload"])
+
+
+@when(parsers.parse('I register a new account with initial weight "{weight}"'))
+def register_account_with_initial_weight(auth_context, weight):
+    payload = {**auth_context["payload"], "initial_weight_kg": float(weight)}
+    auth_context["response"] = auth_context["client"].post("/auth/register", json=payload)
 
 
 @when(parsers.parse('I register with the forbidden field "{field}" set to "{value}"'))
@@ -140,6 +148,34 @@ def registration_is_audited(auth_context):
     assert event.user_id == user_id
     assert event.action == AuditAction.INSERT
     assert event.endpoint == "POST /auth/register"
+
+
+@then(parsers.parse('the response returns initial weight "{weight}"'))
+def response_returns_initial_weight(auth_context, weight):
+    data = auth_context["response"].json()
+    assert Decimal(data["initial_weight_kg"]) == Decimal(weight)
+
+
+@then(parsers.parse('an initial weight history record of "{weight}" is stored for the new account'))
+def initial_weight_history_is_stored(auth_context, weight):
+    user_id = auth_context["response"].json()["id"]
+    record = (
+        auth_context["db"]
+        .query(WeightHistoryModel)
+        .filter(WeightHistoryModel.user_id == user_id)
+        .one()
+    )
+    assert record.weight_kg == Decimal(weight)
+
+
+@then("registration creates audit events for the new account and initial weight")
+def registration_and_weight_are_audited(auth_context):
+    user_id = auth_context["response"].json()["id"]
+    events = auth_context["db"].query(AuditModel).order_by(AuditModel.id.asc()).all()
+    assert [(event.entity, event.action, event.user_id, event.endpoint) for event in events] == [
+        ("app_user", AuditAction.INSERT, user_id, "POST /auth/register"),
+        ("weight_history", AuditAction.INSERT, user_id, "POST /auth/register"),
+    ]
 
 
 @then("no account or audit event is created")

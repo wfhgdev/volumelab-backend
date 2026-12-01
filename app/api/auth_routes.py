@@ -8,14 +8,19 @@ from app.core.database_connection import get_db
 from app.core.dependencies import get_current_user
 from app.models.app_user_model import AppUserModel
 from app.schemas.app_user_schema import AppUserResponse
-from app.schemas.auth_schema import LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth_schema import (
+    LoginRequest,
+    RegisterRequest,
+    RegisterResponse,
+    TokenResponse,
+)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post(
     "/register",
-    response_model=AppUserResponse,
+    response_model=RegisterResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Registrar nuevo usuario",
     description="Crea siempre un usuario con rol CLIENTE y estado ACTIVO.",

@@ -1,4 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from threading import Barrier
 
 from fastapi.testclient import TestClient
@@ -12,6 +13,8 @@ from app.core.database_connection import get_db
 from app.main import app
 from app.models.app_user_model import AppUserModel
 from app.models.workout_model import ExerciseType, WorkoutModel
+from app.models.workout_session_model import WorkoutSessionModel
+from app.models.workout_set_model import WorkoutSetModel
 from app.schemas.workout_schema import WorkoutCreate, WorkoutUpdate
 from tests.conftest import create_auth_headers
 from tests.postgres_fixtures import migrate_database
@@ -25,6 +28,18 @@ def add_user(db, role="CLIENTE"):
     db.add(user)
     db.commit()
     return user
+
+
+def add_recorded_set(db, workout_id):
+    owner = add_user(db, role="ADMIN")
+    session = WorkoutSessionModel(user_id=owner.id, session_date=date(2026, 1, 1))
+    db.add(session)
+    db.flush()
+    db.add(WorkoutSetModel(
+        session_id=session.id, exercise_id=workout_id,
+        exercise_order=1, set_number=1, reps=8,
+    ))
+    db.commit()
 
 
 @pytest.fixture
@@ -130,8 +145,7 @@ def test_trigger_rejects_creation_and_publication_beyond_limit(postgres_db, post
 
 def test_creator_deletion_anonymizes_and_keeps_recorded_sets(postgres_db, postgres_user):
     record = create_workout(postgres_db, WorkoutCreate(name="Squat", type=ExerciseType.DYNAMIC, created_by=postgres_user.id))
-    postgres_db.execute(text("INSERT INTO workout_set (exercise_id) VALUES (:id)"), {"id": record.id})
-    postgres_db.commit()
+    add_recorded_set(postgres_db, record.id)
     postgres_db.execute(text("DELETE FROM app_user WHERE id = :id"), {"id": postgres_user.id})
     postgres_db.commit()
     postgres_db.refresh(record)
@@ -144,8 +158,7 @@ def test_creator_deletion_anonymizes_and_keeps_recorded_sets(postgres_db, postgr
 
 def test_physical_deletion_is_restricted_when_sets_exist(postgres_db, postgres_user):
     record = create_workout(postgres_db, WorkoutCreate(name="Squat", type=ExerciseType.DYNAMIC, created_by=postgres_user.id))
-    postgres_db.execute(text("INSERT INTO workout_set (exercise_id) VALUES (:id)"), {"id": record.id})
-    postgres_db.commit()
+    add_recorded_set(postgres_db, record.id)
     with pytest.raises(DBAPIError) as error:
         with postgres_db.begin_nested():
             postgres_db.execute(text("DELETE FROM workout WHERE id = :id"), {"id": record.id})

@@ -8,14 +8,21 @@ from app.core.dependencies import AuditContext
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction
-from app.schemas.auth_schema import LoginRequest, RegisterRequest, TokenResponse
+from app.models.weight_history_model import WeightHistoryModel
+from app.schemas.app_user_schema import AppUserResponse
+from app.schemas.auth_schema import (
+    LoginRequest,
+    RegisterRequest,
+    RegisterResponse,
+    TokenResponse,
+)
 
 
 def register_user(
     db: Session,
     payload: RegisterRequest,
     endpoint: str = "POST /auth/register",
-) -> AppUserModel:
+) -> RegisterResponse:
     existing = db.query(AppUserModel).filter(
         func.lower(AppUserModel.email) == payload.email.lower()
     ).first()
@@ -40,9 +47,33 @@ def register_user(
     db.flush()
     audit_context = AuditContext(user_id=user.id, endpoint=endpoint[:255])
     record_audit_event(db, "app_user", str(user.id), AuditAction.INSERT, audit_context)
+
+    weight_record: WeightHistoryModel | None = None
+    if payload.initial_weight_kg is not None:
+        weight_record = WeightHistoryModel(
+            user_id=user.id,
+            weight_kg=payload.initial_weight_kg,
+        )
+        db.add(weight_record)
+        db.flush()
+        record_audit_event(
+            db,
+            "weight_history",
+            str(weight_record.id),
+            AuditAction.INSERT,
+            audit_context,
+        )
+
     db.commit()
     db.refresh(user)
-    return user
+    if weight_record is not None:
+        db.refresh(weight_record)
+
+    response_data = AppUserResponse.model_validate(user).model_dump()
+    response_data["initial_weight_kg"] = (
+        weight_record.weight_kg if weight_record is not None else None
+    )
+    return RegisterResponse(**response_data)
 
 
 def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
