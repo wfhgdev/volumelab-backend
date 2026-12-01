@@ -35,6 +35,35 @@ def test_audit_auth_register_records_insert_with_new_user_id(client, db_session)
     assert audits[0].endpoint == "POST /auth/register"
 
 
+def test_audit_auth_register_with_initial_weight_records_weight_history_insert(client, db_session):
+    email = f"audit_reg_w_{uuid4().hex}@volumelab.com"
+    response = client.post(
+        "/auth/register",
+        json={
+            "name": "Registro Peso",
+            "email": email,
+            "password": "Password123!",
+            "initial_weight_kg": 72.5,
+        },
+    )
+    assert response.status_code == 201
+    new_user_id = response.json()["id"]
+
+    user_audits = _get_audits(db_session, entity="app_user", record_id=str(new_user_id))
+    assert len(user_audits) == 1
+    assert user_audits[0].action == AuditAction.INSERT
+    assert user_audits[0].user_id == new_user_id
+
+    weight_audits = (
+        db_session.query(AuditModel)
+        .filter(AuditModel.entity == "weight_history", AuditModel.user_id == new_user_id)
+        .all()
+    )
+    assert len(weight_audits) == 1
+    assert weight_audits[0].action == AuditAction.INSERT
+    assert weight_audits[0].endpoint == "POST /auth/register"
+
+
 def test_audit_app_user_admin_crud_and_delete_records_admin_id(admin_client, admin_user, db_session):
     email = f"audit_usr_{uuid4().hex}@volumelab.com"
     create_res = admin_client.post(
