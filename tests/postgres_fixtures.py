@@ -22,12 +22,6 @@ def migrate_database(engine, target="f2a7c8e9d410", downgrade=False):
         operation(config, target)
 
 
-def install_rating_triggers(engine):
-    schema_path = Path(__file__).resolve().parent / "sql" / "rating_triggers.sql"
-    with engine.begin() as connection:
-        connection.execute(text(schema_path.read_text(encoding="utf-8")))
-
-
 @pytest.fixture(scope="session")
 def database_factory():
     source = create_engine(settings.database_url)
@@ -66,25 +60,7 @@ def postgres_database_factory(request, database_factory):
 @pytest.fixture(scope="session")
 def workout_postgres_engine(postgres_database_factory):
     with postgres_database_factory() as engine:
-        migrate_database(engine)
-        migrate_database(engine, "e7b92c431d01")
-        with engine.begin() as connection:
-            connection.execute(text(
-                "CREATE TABLE workout_set (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, "
-                "exercise_id integer NOT NULL REFERENCES workout(id) ON DELETE RESTRICT)"
-            ))
-            connection.execute(text("""
-                CREATE FUNCTION fn_test_workout_rate_visibility() RETURNS trigger AS $$
-                BEGIN
-                    IF NOT EXISTS (SELECT 1 FROM workout WHERE id = NEW.id_workout AND public AND state) THEN
-                        RAISE EXCEPTION 'The workout must be public and active';
-                    END IF;
-                    RETURN NEW;
-                END;
-                $$ LANGUAGE plpgsql;
-                CREATE TRIGGER trg_test_workout_rate_visibility BEFORE INSERT OR UPDATE ON workout_rate
-                FOR EACH ROW EXECUTE FUNCTION fn_test_workout_rate_visibility()
-            """))
+        migrate_database(engine, "heads")
         yield engine
 
 

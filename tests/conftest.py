@@ -33,11 +33,10 @@ pytest_plugins = ("tests.postgres_fixtures",)
 
 @pytest.fixture(scope="session")
 def test_engine(database_factory):
-    from tests.postgres_fixtures import install_rating_triggers, migrate_database
+    from tests.postgres_fixtures import migrate_database
 
     with database_factory(TEST_DATABASE_NAME) as engine:
         migrate_database(engine, "heads")
-        install_rating_triggers(engine)
         try:
             yield engine
         finally:
