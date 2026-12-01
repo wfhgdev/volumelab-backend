@@ -467,6 +467,7 @@ DATABASE_URL=postgresql+psycopg://postgres:changeme@localhost:5432/volumelab
 SECRET_KEY=clave_secreta_para_desarrollo_local
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
+CORS_ORIGINS=["http://localhost:5173","https://volumelab-frontend-xi.vercel.app"]
 
 # Administrador inicial (opcional para el seeder)
 ADMIN_EMAIL=admin@volumelab.com
@@ -480,6 +481,8 @@ APP_ENV=development
 APP_HOST=0.0.0.0
 APP_PORT=8000
 ```
+
+> **Nota para despliegue en Render:** En Render hay que definir `CORS_ORIGINS` en **Environment** con el dominio exacto del frontend, con `https://` y sin barra final `/` (por ejemplo, `https://volumelab-frontend-xi.vercel.app` o `["https://volumelab-frontend-xi.vercel.app"]`).
 
 ### 4. Migraciones de la base de datos (Alembic)
 
