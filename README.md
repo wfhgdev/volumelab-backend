@@ -523,6 +523,9 @@ python -m seeders.run --entity admin
 - **Idempotencia:** El script puede ejecutarse múltiples veces de forma segura. Si el email ya existe (búsqueda insensible a mayúsculas/minúsculas), no duplica ni modifica el usuario.
 - **Otros seeders disponibles:**
   ```bash
+  # Poblar catálogo oficial de grupos musculares (31) y ejercicios (601) con ponderación muscular
+  python -m seeders.run --entity catalog
+
   # Poblar valoraciones de prueba
   python -m seeders.run --entity session_rate --count 50
   python -m seeders.run --entity workout_rate --count 50
@@ -530,6 +533,7 @@ python -m seeders.run --entity admin
   # Poblar todo el conjunto
   python -m seeders.run --entity all
   ```
+- **Atribución del catálogo de ejercicios:** Exercise data by [RepDB](https://repdb.co) (`RepDB/exercise-dataset`), adaptado al esquema v4 de VolumeLab (sin imágenes en el MVP).
 
 ### 6. Iniciar el servidor de desarrollo
 
