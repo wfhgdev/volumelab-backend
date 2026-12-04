@@ -533,7 +533,7 @@ python -m seeders.run --entity admin
   # Poblar todo el conjunto
   python -m seeders.run --entity all
   ```
-- **Atribución del catálogo de ejercicios:** Exercise data by [RepDB](https://repdb.co) (`RepDB/exercise-dataset`), adaptado al esquema v4 de VolumeLab (sin imágenes en el MVP).
+- **Atribución del catálogo de ejercicios:** Exercise data by [RepDB](https://repdb.co) (`RepDB/exercise-dataset`), adaptado al esquema v4 de VolumeLab incluyendo las ilustraciones de posición inicial y final del repositorio.
 
 ### 6. Iniciar el servidor de desarrollo
 
