@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from pydantic import ValidationError
 from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
@@ -10,6 +10,8 @@ from app.models.app_user_model import AppUserModel, RoleUser
 from app.models.audit_model import AuditAction
 from app.models.workout_model import ExerciseType, WorkoutModel
 from app.schemas.workout_schema import WorkoutBase, WorkoutCreate, WorkoutUpdate
+from app.services import media_service
+from app.services.media_service import WorkoutImageSlot
 
 
 def _find_workout(db: Session, workout_id: int, lock: bool = False) -> WorkoutModel:
@@ -121,6 +123,14 @@ def get_workout(
     return workout
 
 
+def _ensure_can_modify_workout(workout: WorkoutModel, current_user: AppUserModel | None) -> None:
+    if current_user is not None and not is_admin(current_user):
+        if workout.created_by != current_user.id:
+            if workout.public:
+                raise HTTPException(403, "No tienes permiso para modificar este ejercicio")
+            raise HTTPException(404, "Ejercicio no encontrado")
+
+
 def update_workout(
     db: Session,
     workout_id: int,
@@ -129,12 +139,9 @@ def update_workout(
     audit_context: AuditContext | None = None,
 ) -> WorkoutModel:
     workout = _find_workout(db, workout_id, lock=True)
+    _ensure_can_modify_workout(workout, current_user)
 
     if current_user is not None and not is_admin(current_user):
-        if workout.created_by != current_user.id:
-            if workout.public:
-                raise HTTPException(403, "No tienes permiso para modificar este ejercicio")
-            raise HTTPException(404, "Ejercicio no encontrado")
         if "created_by" in payload.model_fields_set and payload.created_by != current_user.id:
             raise HTTPException(403, "No tienes permiso para modificar este ejercicio")
 
@@ -171,6 +178,58 @@ def update_workout(
     return workout
 
 
+def upload_workout_images(
+    db: Session,
+    workout_id: int,
+    image_start: UploadFile | None = None,
+    image_end: UploadFile | None = None,
+    current_user: AppUserModel | None = None,
+    audit_context: AuditContext | None = None,
+) -> WorkoutModel:
+    if image_start is None and image_end is None:
+        raise HTTPException(422, "Debes enviar al menos una imagen (image_start o image_end)")
+
+    workout = _find_workout(db, workout_id, lock=True)
+    _ensure_can_modify_workout(workout, current_user)
+
+    if image_start is not None:
+        workout.image_start_url = media_service.upload_workout_image(
+            image_start, workout.id, WorkoutImageSlot.START,
+        )
+    if image_end is not None:
+        workout.image_end_url = media_service.upload_workout_image(
+            image_end, workout.id, WorkoutImageSlot.END,
+        )
+
+    if audit_context is not None:
+        record_audit_event(db, "workout", str(workout.id), AuditAction.UPDATE, audit_context)
+    db.commit()
+    db.refresh(workout)
+    return workout
+
+
+def remove_workout_image(
+    db: Session,
+    workout_id: int,
+    slot: WorkoutImageSlot,
+    current_user: AppUserModel | None = None,
+    audit_context: AuditContext | None = None,
+) -> WorkoutModel:
+    workout = _find_workout(db, workout_id, lock=True)
+    _ensure_can_modify_workout(workout, current_user)
+
+    field_name = "image_start_url" if slot is WorkoutImageSlot.START else "image_end_url"
+    current_url = getattr(workout, field_name)
+    media_service.delete_workout_image(workout.id, slot, current_url)
+    setattr(workout, field_name, None)
+
+    if audit_context is not None:
+        record_audit_event(db, "workout", str(workout.id), AuditAction.UPDATE, audit_context)
+    db.commit()
+    db.refresh(workout)
+    return workout
+
+
 def delete_workout(
     db: Session,
     workout_id: int,
@@ -178,12 +237,7 @@ def delete_workout(
     audit_context: AuditContext | None = None,
 ) -> None:
     workout = _find_workout(db, workout_id, lock=True)
-
-    if current_user is not None and not is_admin(current_user):
-        if workout.created_by != current_user.id:
-            if workout.public:
-                raise HTTPException(403, "No tienes permiso para modificar este ejercicio")
-            raise HTTPException(404, "Ejercicio no encontrado")
+    _ensure_can_modify_workout(workout, current_user)
 
     workout.state = False
     if audit_context is not None:

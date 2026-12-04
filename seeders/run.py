@@ -30,7 +30,9 @@ def main():
             stats = seed_catalog(db)
             print(
                 f"Seeded catalog: {stats['muscle_groups']} muscle_groups, "
-                f"{stats['workouts']} workouts, {stats['muscle_workouts']} muscle_workouts"
+                f"{stats['workouts']} workouts, "
+                f"{stats['updated_workout_images']} updated_workout_images, "
+                f"{stats['muscle_workouts']} muscle_workouts"
             )
         if args.entity in ["session_rate", "all"]:
             count_rates = seed_session_rates(db)

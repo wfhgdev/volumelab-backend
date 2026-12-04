@@ -7,6 +7,7 @@ argon2-cffi-bindings==26.2.0
 certifi==2026.10.23
 cffi==2.1.1
 click==8.5.0
+cloudinary==1.47.0
 colorama==0.4.6
 Faker==40.44.0
 fastapi==0.162.0
@@ -37,6 +38,7 @@ PyJWT==2.15.1
 pytest==8.3.5
 pytest-bdd==8.1.0
 python-dotenv==1.2.4
+python-multipart==0.0.34
 six==1.17.0
 SQLAlchemy==2.1.6
 starlette==1.10.0
@@ -44,4 +46,5 @@ truststore==0.10.5
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 tzdata==2026.6
+urllib3==2.8.0
 uvicorn==0.54.0
