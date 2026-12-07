@@ -55,6 +55,7 @@ def seed_catalog(db: Session, catalog_path: Path = CATALOG_PATH) -> dict[str, in
 
     existing_workouts = {w.name: w for w in db.query(WorkoutModel).all()}
     inserted_workouts = 0
+    updated_workout_images = 0
     for item in catalog["workouts"]:
         name = item["name"].strip()
         if name not in existing_workouts:
@@ -67,11 +68,24 @@ def seed_catalog(db: Session, catalog_path: Path = CATALOG_PATH) -> dict[str, in
                 allow_negative_ballast=bool(item["allow_negative_ballast"]),
                 public=bool(item.get("public", True)),
                 state=bool(item.get("state", True)),
+                image_start_url=item.get("image_start_url"),
+                image_end_url=item.get("image_end_url"),
                 created_by=admin.id,
             )
             db.add(workout)
             existing_workouts[name] = workout
             inserted_workouts += 1
+        else:
+            workout = existing_workouts[name]
+            changed = False
+            if workout.image_start_url is None and item.get("image_start_url"):
+                workout.image_start_url = item["image_start_url"]
+                changed = True
+            if workout.image_end_url is None and item.get("image_end_url"):
+                workout.image_end_url = item["image_end_url"]
+                changed = True
+            if changed:
+                updated_workout_images += 1
 
     db.flush()
 
@@ -97,11 +111,12 @@ def seed_catalog(db: Session, catalog_path: Path = CATALOG_PATH) -> dict[str, in
                 existing_links.add(key)
                 inserted_links += 1
 
-    if inserted_groups or inserted_workouts or inserted_links:
+    if inserted_groups or inserted_workouts or updated_workout_images or inserted_links:
         db.commit()
 
     return {
         "muscle_groups": inserted_groups,
         "workouts": inserted_workouts,
+        "updated_workout_images": updated_workout_images,
         "muscle_workouts": inserted_links,
     }

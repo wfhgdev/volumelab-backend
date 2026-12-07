@@ -37,6 +37,8 @@ class WorkoutModel(Base):
     allow_negative_ballast: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     state: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
+    image_start_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    image_end_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_by: Mapped[int | None] = mapped_column(
         ForeignKey(AppUserModel.__table__.c.id, name="fk_workout_creator", ondelete="SET NULL"),
         nullable=True,
