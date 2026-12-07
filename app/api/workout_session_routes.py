@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from app.core.database_connection import get_db
 from app.core.dependencies import AuditContext, get_audit_context, get_current_user
 from app.models.app_user_model import AppUserModel
+from app.models.workout_session_model import SessionStatus
 from app.schemas.workout_session_schema import (
     ExportFormatEnum,
-    SessionStatusEnum,
     WorkoutSessionCreate,
     WorkoutSessionResponse,
     WorkoutSessionUpdate,
@@ -43,7 +43,7 @@ def list_workout_sessions(
     current_user: CurrentUser,
     user_id: Optional[int] = Query(None, description="Filtrar sesiones por ID de usuario"),
     week_id: Optional[int] = Query(None, description="Filtrar sesiones por ID de semana"),
-    status: Optional[SessionStatusEnum] = Query(None, description="Filtrar sesiones por estado"),
+    status: Optional[SessionStatus] = Query(None, description="Filtrar sesiones por estado"),
     public: Optional[bool] = Query(None, description="Filtrar sesiones por visibilidad"),
     skip: int = Query(0, ge=0, description="Registros a omitir"),
     limit: int = Query(100, ge=1, le=500, description="Máximo de registros a retornar"),

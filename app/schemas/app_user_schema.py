@@ -1,13 +1,9 @@
 from datetime import date, datetime
 import re
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-
-Gender = Literal["HOMBRE", "MUJER", "PREFIERO NO DECIR"]
-Status = Literal["ACTIVO", "BLOQUEADO"]
-Role = Literal["ADMIN", "CLIENTE"]
+from app.models.app_user_model import RoleUser, UserGender, UserStatus
 
 _NON_NULLABLE_UPDATE_FIELDS = ("name", "email", "password", "role", "status")
 
@@ -19,10 +15,10 @@ class AppUserBase(BaseModel):
     lastname: str | None = Field(default=None, max_length=150)
     email: str = Field(max_length=255)
     birth_date: date | None = None
-    gender: Gender | None = None
+    gender: UserGender | None = None
     height_cm: int | None = Field(default=None, ge=50, le=300)
-    role: Role = "CLIENTE"
-    status: Status = "ACTIVO"
+    role: RoleUser = RoleUser.CLIENTE
+    status: UserStatus = UserStatus.ACTIVO
 
     @field_validator("email")
     @classmethod
@@ -52,10 +48,10 @@ class AppUserUpdate(BaseModel):
     email: str | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
     birth_date: date | None = None
-    gender: Gender | None = None
+    gender: UserGender | None = None
     height_cm: int | None = Field(default=None, ge=50, le=300)
-    role: Role | None = None
-    status: Status | None = None
+    role: RoleUser | None = None
+    status: UserStatus | None = None
 
     @field_validator("email")
     @classmethod

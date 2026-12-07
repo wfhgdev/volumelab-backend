@@ -3,12 +3,12 @@ from app.core.exceptions import (
     PermissionDeniedException,
     ResourceNotFoundException,
 )
-from app.models.app_user_model import AppUserModel
+from app.models.app_user_model import AppUserModel, RoleUser
 
 
 def is_admin(user: AppUserModel) -> bool:
     """Verifica si el usuario tiene rol de administrador."""
-    return user.role == "ADMIN"
+    return user.role == RoleUser.ADMIN
 
 
 def resolve_owner_id(current_user: AppUserModel, requested_id: int | None) -> int:

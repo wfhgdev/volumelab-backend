@@ -14,7 +14,7 @@ from app.core.exceptions import (
     PermissionDeniedException,
 )
 from app.core.security import decode_access_token
-from app.models.app_user_model import AppUserModel
+from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
 
 security_scheme = HTTPBearer(
     auto_error=False,
@@ -51,7 +51,7 @@ def get_current_user(
     if user is None:
         raise InvalidTokenException(detail="Usuario no encontrado")
 
-    if user.status != "ACTIVO":
+    if user.status != UserStatus.ACTIVO:
         raise InvalidTokenException(detail="Usuario no activo o bloqueado")
 
     return user
@@ -60,7 +60,7 @@ def get_current_user(
 def require_admin(
     current_user: Annotated[AppUserModel, Depends(get_current_user)],
 ) -> AppUserModel:
-    if current_user.role != "ADMIN":
+    if current_user.role != RoleUser.ADMIN:
         raise PermissionDeniedException(detail="Acceso restringido a administradores")
     return current_user
 

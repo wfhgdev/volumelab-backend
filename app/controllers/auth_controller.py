@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.dependencies import AuditContext
 from app.core.exceptions import BlockedUserException, InvalidCredentialsException
 from app.core.security import create_access_token, hash_password, verify_password
-from app.models.app_user_model import AppUserModel
+from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
 from app.models.audit_model import AuditAction
 from app.models.weight_history_model import WeightHistoryModel
 from app.schemas.app_user_schema import AppUserResponse
@@ -41,8 +41,8 @@ def register_user(
         birth_date=payload.birth_date,
         gender=payload.gender,
         height_cm=payload.height_cm,
-        role="CLIENTE",
-        status="ACTIVO",
+        role=RoleUser.CLIENTE,
+        status=UserStatus.ACTIVO,
     )
     db.add(user)
     db.flush()
@@ -85,10 +85,10 @@ def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
     if user is None or not verify_password(payload.password, user.password_hash):
         raise InvalidCredentialsException()
 
-    if user.status == "BLOQUEADO":
+    if user.status == UserStatus.BLOQUEADO:
         raise BlockedUserException()
 
-    if user.status != "ACTIVO":
+    if user.status != UserStatus.ACTIVO:
         raise InvalidCredentialsException()
 
     access_token = create_access_token(user_id=user.id, role=user.role)

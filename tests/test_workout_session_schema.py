@@ -2,8 +2,8 @@ from datetime import date, datetime
 from decimal import Decimal
 import pytest
 from pydantic import ValidationError
+from app.models.workout_session_model import SessionStatus
 from app.schemas.workout_session_schema import (
-    SessionStatusEnum,
     WorkoutSessionCreate,
     WorkoutSessionUpdate,
 )
@@ -18,12 +18,12 @@ def test_create_accepts_valid_payload():
         current_bodyweight_kg=Decimal("60.50"),
         observation="Prueba",
         public=False,
-        status=SessionStatusEnum.ABIERTO,
+        status=SessionStatus.ABIERTO,
     )
     assert payload.user_id == 1
     assert payload.week_id == 1
     assert payload.current_bodyweight_kg == Decimal("60.50")
-    assert payload.status == SessionStatusEnum.ABIERTO
+    assert payload.status == SessionStatus.ABIERTO
 
 
 def test_create_requires_session_date():
@@ -80,7 +80,7 @@ def test_create_rejects_closed_at_when_open():
             user_id=1,
             session_date=date(2026, 11, 21),
             closed_at=datetime(2026, 11, 21, 22, 0, 0),
-            status=SessionStatusEnum.ABIERTO,
+            status=SessionStatus.ABIERTO,
         )
 
 
@@ -89,7 +89,7 @@ def test_create_requires_closed_at_when_closed():
         WorkoutSessionCreate(
             user_id=1,
             session_date=date(2026, 11, 21),
-            status=SessionStatusEnum.CERRADO,
+            status=SessionStatus.CERRADO,
         )
 
 
@@ -98,9 +98,9 @@ def test_create_accepts_closed_session():
         user_id=1,
         session_date=date(2026, 11, 21),
         closed_at=datetime(2026, 11, 21, 22, 0, 0),
-        status=SessionStatusEnum.CERRADO,
+        status=SessionStatus.CERRADO,
     )
-    assert payload.status == SessionStatusEnum.CERRADO
+    assert payload.status == SessionStatus.CERRADO
     assert payload.closed_at == datetime(2026, 11, 21, 22, 0, 0)
 
 
