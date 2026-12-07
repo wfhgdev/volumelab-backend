@@ -12,6 +12,8 @@ os.environ.update(
     ACCESS_TOKEN_EXPIRE_MINUTES="60",
     DB_NAME=TEST_DATABASE_NAME,
     DB_ECHO="false",
+    ADMIN_EMAIL="admin@volumelab.com",
+    ADMIN_PASSWORD="Admin1234!",
 )
 
 import pytest
