@@ -1,7 +1,5 @@
 from datetime import datetime
 
-from fastapi import HTTPException, status
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import AuditContext
@@ -10,35 +8,6 @@ from app.core.exceptions import (
     AuditNotFoundException,
 )
 from app.models.audit_model import AuditAction, AuditModel
-from app.schemas.audit_schema import AuditCreate
-
-
-def _ensure_user_exists(db: Session, user_id: int) -> None:
-    user_exists = db.execute(
-        text("SELECT 1 FROM app_user WHERE id = :user_id"),
-        {"user_id": user_id},
-    ).first()
-    if user_exists is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Usuario no encontrado",
-        )
-
-
-def create_audit(db: Session, payload: AuditCreate) -> AuditModel:
-    """Inserción interna de un registro de auditoría."""
-    if payload.user_id is not None:
-        _ensure_user_exists(db, payload.user_id)
-
-    record = AuditModel(**payload.model_dump())
-    db.add(record)
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    db.refresh(record)
-    return record
 
 
 def record_audit_event(
