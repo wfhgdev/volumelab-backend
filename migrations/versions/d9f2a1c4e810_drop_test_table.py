@@ -1,7 +1,7 @@
 """drop test table
 
 Revision ID: d9f2a1c4e810
-Revises: c3e8f1a4b290, d3c8a51f9072, f3a8b91c4d02
+Revises: c3e8f1a4b290, f3a8b91c4d02
 Create Date: 2026-12-07 21:14:00.000000
 
 """
@@ -15,7 +15,6 @@ import sqlalchemy as sa
 revision: str = "d9f2a1c4e810"
 down_revision: Union[str, Sequence[str], None] = (
     "c3e8f1a4b290",
-    "d3c8a51f9072",
     "f3a8b91c4d02",
 )
 branch_labels: Union[str, Sequence[str], None] = None
