@@ -82,7 +82,7 @@ def session_payload(user_id: int, week_id: int | None = None, public: bool = Fal
 
 
 def add_public_sessions(db_session, user_id: int, count: int) -> None:
-    for index in range(count):
+    for _ in range(count):
         db_session.add(
             WorkoutSessionModel(
                 user_id=user_id,
