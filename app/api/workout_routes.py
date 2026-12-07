@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, File, Path, Query, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.controllers import workout_controller
@@ -9,6 +9,7 @@ from app.core.dependencies import AuditContext, get_audit_context, get_current_u
 from app.models.app_user_model import AppUserModel
 from app.models.workout_model import ExerciseType
 from app.schemas.workout_schema import WorkoutCreate, WorkoutResponse, WorkoutUpdate
+from app.services.media_service import WorkoutImageSlot
 
 router = APIRouter(prefix="/workouts", tags=["Workouts"])
 WorkoutId = Annotated[int, Path(gt=0)]
@@ -61,6 +62,42 @@ def update(
 ):
     return workout_controller.update_workout(
         db, workout_id, payload, current_user, audit_context=audit_context
+    )
+
+
+@router.post("/{workout_id}/images", response_model=WorkoutResponse)
+def upload_images(
+    workout_id: WorkoutId,
+    current_user: Annotated[AppUserModel, Depends(get_current_user)],
+    db: DatabaseSession,
+    audit_context: RequestAuditContext,
+    image_start: UploadFile | None = File(default=None),
+    image_end: UploadFile | None = File(default=None),
+):
+    return workout_controller.upload_workout_images(
+        db,
+        workout_id,
+        image_start=image_start,
+        image_end=image_end,
+        current_user=current_user,
+        audit_context=audit_context,
+    )
+
+
+@router.delete("/{workout_id}/images/{slot}", response_model=WorkoutResponse)
+def delete_image(
+    workout_id: WorkoutId,
+    slot: WorkoutImageSlot,
+    current_user: Annotated[AppUserModel, Depends(get_current_user)],
+    db: DatabaseSession,
+    audit_context: RequestAuditContext,
+):
+    return workout_controller.remove_workout_image(
+        db,
+        workout_id,
+        slot=slot,
+        current_user=current_user,
+        audit_context=audit_context,
     )
 
 
