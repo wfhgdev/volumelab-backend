@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.controllers.audit_controller import record_audit_event
 from app.core.config import settings
 from app.core.dependencies import AuditContext
+from app.core.exceptions import BlockedUserException, InvalidCredentialsException
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction
@@ -82,24 +83,13 @@ def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
     ).first()
 
     if user is None or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise InvalidCredentialsException()
 
     if user.status == "BLOQUEADO":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuario bloqueado",
-        )
+        raise BlockedUserException()
 
     if user.status != "ACTIVO":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise InvalidCredentialsException()
 
     access_token = create_access_token(user_id=user.id, role=user.role)
     return TokenResponse(
