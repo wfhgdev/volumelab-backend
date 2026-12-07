@@ -76,8 +76,10 @@ def seed_planning(db: Session) -> dict[str, int]:
                 week_key = (mesocycle.id, week_order)
                 if week_key in existing_weeks:
                     continue
-                week_start = meso_start + timedelta(weeks=week_order - 1)
-                week_end = week_start + timedelta(days=6)
+                week_start = mesocycle.start_date + timedelta(weeks=week_order - 1)
+                if week_start > mesocycle.end_date:
+                    continue
+                week_end = min(week_start + timedelta(days=6), mesocycle.end_date)
                 db.add(
                     TrainingWeekModel(
                         mesocycle_id=mesocycle.id,

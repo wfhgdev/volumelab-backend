@@ -163,16 +163,6 @@ def seed_training(db: Session) -> dict[str, int]:
     if not active_clients or not active_workouts:
         return {"workout_sessions": 0, "workout_sets": 0}
 
-    external_dynamic = [
-        w for w in active_workouts
-        if w.type == ExerciseType.DYNAMIC and not w.is_bodyweight
-    ]
-    bodyweight_dynamic = [
-        w for w in active_workouts
-        if w.type == ExerciseType.DYNAMIC and w.is_bodyweight
-    ]
-    isometrics = [w for w in active_workouts if w.type == ExerciseType.ISOMETRIC]
-
     existing_session_keys = {
         (s.user_id, s.title, s.session_date)
         for s in db.query(
@@ -190,6 +180,23 @@ def seed_training(db: Session) -> dict[str, int]:
     inserted_sets = 0
 
     for user_idx, user in enumerate(active_clients):
+        visible_workouts = [
+            w for w in active_workouts
+            if w.public or w.created_by == user.id
+        ]
+        if not visible_workouts:
+            continue
+
+        external_dynamic = [
+            w for w in visible_workouts
+            if w.type == ExerciseType.DYNAMIC and not w.is_bodyweight
+        ]
+        bodyweight_dynamic = [
+            w for w in visible_workouts
+            if w.type == ExerciseType.DYNAMIC and w.is_bodyweight
+        ]
+        isometrics = [w for w in visible_workouts if w.type == ExerciseType.ISOMETRIC]
+
         weight_entries = (
             db.query(WeightHistoryModel)
             .filter(WeightHistoryModel.user_id == user.id)
@@ -335,7 +342,7 @@ def seed_training(db: Session) -> dict[str, int]:
                 external_dynamic=external_dynamic,
                 bodyweight_dynamic=bodyweight_dynamic,
                 isometrics=isometrics,
-                fallback_all=active_workouts,
+                fallback_all=visible_workouts,
                 user_idx=user_idx,
                 variant=variant,
             )

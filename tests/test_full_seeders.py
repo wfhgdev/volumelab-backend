@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from sqlalchemy import func
 
 from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
@@ -135,7 +137,6 @@ def test_full_seeder_pipeline_populates_all_tables_and_is_idempotent(db_session)
     assert seed_catalog(db_session) == {
         "muscle_groups": 0,
         "workouts": 0,
-        "updated_workout_images": 0,
         "muscle_workouts": 0,
     }
     assert seed_weight_history(db_session) == 0
@@ -162,7 +163,6 @@ def test_seeder_run_all_executes_in_dependency_order(monkeypatch):
         lambda db: calls.append("catalog") or {
             "muscle_groups": 0,
             "workouts": 0,
-            "updated_workout_images": 0,
             "muscle_workouts": 0,
         },
     )
@@ -204,3 +204,91 @@ def test_seeder_run_all_executes_in_dependency_order(monkeypatch):
         "audit",
         "close",
     ]
+
+
+def test_training_seeder_excludes_other_users_private_workouts(db_session, user_factory):
+    owner = user_factory(email="owner_private@volumelab.com", name="Owner")
+    other = user_factory(email="other_client@volumelab.com", name="Other")
+
+    private_workout = WorkoutModel(
+        name="Ejercicio Privado Exclusivo",
+        type=ExerciseType.DYNAMIC,
+        is_bodyweight=False,
+        allow_positive_ballast=True,
+        allow_negative_ballast=False,
+        public=False,
+        state=True,
+        created_by=owner.id,
+    )
+    public_workout = WorkoutModel(
+        name="Ejercicio Público Común",
+        type=ExerciseType.DYNAMIC,
+        is_bodyweight=False,
+        allow_positive_ballast=True,
+        allow_negative_ballast=False,
+        public=True,
+        state=True,
+        created_by=owner.id,
+    )
+    db_session.add_all([private_workout, public_workout])
+    db_session.commit()
+
+    stats = seed_training(db_session)
+    assert stats["workout_sessions"] > 0
+    assert stats["workout_sets"] > 0
+
+    other_exercise_ids = {
+        exercise_id
+        for (exercise_id,) in (
+            db_session.query(WorkoutSetModel.exercise_id)
+            .join(WorkoutSessionModel, WorkoutSetModel.session_id == WorkoutSessionModel.id)
+            .filter(WorkoutSessionModel.user_id == other.id)
+            .all()
+        )
+    }
+    assert public_workout.id in other_exercise_ids
+    assert private_workout.id not in other_exercise_ids
+
+
+def test_planning_seeder_rebuilds_missing_week_using_mesocycle_dates(db_session, user_factory):
+    client = user_factory(email="planning_rebuild@volumelab.com", name="Planner")
+
+    historical_start = date(2025, 1, 6)  # Lunes antiguo distinto a hoy
+    historical_end = historical_start + timedelta(days=27)  # 4 semanas exactas
+    mesocycle = MesocycleModel(
+        user_id=client.id,
+        name="Mesociclo 1 - Hipertrofia Base",
+        start_date=historical_start,
+        end_date=historical_end,
+        status=MesocycleStatus.FINALIZADO,
+    )
+    db_session.add(mesocycle)
+    db_session.flush()
+
+    # Crear semanas 1, 3 y 4; dejar la semana 2 ausente para que el seeder la reconstruya
+    for order in (1, 3, 4):
+        w_start = historical_start + timedelta(weeks=order - 1)
+        db_session.add(
+            TrainingWeekModel(
+                mesocycle_id=mesocycle.id,
+                week_order=order,
+                start_date=w_start,
+                end_date=w_start + timedelta(days=6),
+            )
+        )
+    db_session.commit()
+
+    seed_planning(db_session)
+
+    rebuilt_week = (
+        db_session.query(TrainingWeekModel)
+        .filter(
+            TrainingWeekModel.mesocycle_id == mesocycle.id,
+            TrainingWeekModel.week_order == 2,
+        )
+        .one()
+    )
+    expected_start = historical_start + timedelta(weeks=1)
+    assert rebuilt_week.start_date == expected_start
+    assert rebuilt_week.end_date == expected_start + timedelta(days=6)
+    assert mesocycle.start_date <= rebuilt_week.start_date <= rebuilt_week.end_date <= mesocycle.end_date
