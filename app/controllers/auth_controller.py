@@ -1,11 +1,14 @@
-from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.config import settings
 from app.core.dependencies import AuditContext
-from app.core.exceptions import BlockedUserException, InvalidCredentialsException
+from app.core.exceptions import (
+    BlockedUserException,
+    EntityConflictException,
+    InvalidCredentialsException,
+)
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
 from app.models.audit_model import AuditAction
@@ -28,10 +31,7 @@ def register_user(
         func.lower(AppUserModel.email) == payload.email.lower()
     ).first()
     if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="El email ya existe",
-        )
+        raise EntityConflictException(detail="El email ya existe")
 
     user = AppUserModel(
         name=payload.name,

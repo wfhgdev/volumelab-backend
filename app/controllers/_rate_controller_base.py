@@ -1,13 +1,18 @@
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.dependencies import AuditContext
+from app.core.exceptions import (
+    DatabaseOperationException,
+    DomainValidationException,
+    EntityConflictException,
+    EntityNotFoundException,
+)
 from app.core.permissions import ensure_owner_or_admin, is_admin, resolve_owner_id
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction
@@ -70,11 +75,10 @@ class RateController:
             .first()
         )
         if existing_rate is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
+            raise EntityConflictException(
                 detail=self.cfg.already_rated_msg.format(
                     owner_id=owner_id, target_id=target_id
-                ),
+                )
             )
 
         db_rate = self.cfg.rate_model(
@@ -103,41 +107,30 @@ class RateController:
             error_msg = str(orig) if orig is not None else str(exc)
             lowered = error_msg.lower()
             if self.cfg.uq_constraint in lowered or "unique" in lowered:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=self.cfg.unique_violation_msg,
-                )
+                raise EntityConflictException(detail=self.cfg.unique_violation_msg)
             if self.cfg.fk_target_constraint in lowered or self.cfg.fk_target_table in lowered:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=self.cfg.missing_target_fk_msg.format(target_id=target_id),
+                raise EntityNotFoundException(
+                    detail=self.cfg.missing_target_fk_msg.format(target_id=target_id)
                 )
             if self.cfg.fk_user_constraint in lowered or "app_user" in lowered:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"El usuario con id {owner_id} no existe.",
+                raise EntityNotFoundException(
+                    detail=f"El usuario con id {owner_id} no existe."
                 )
             if self.cfg.chk_constraint in lowered or "check" in lowered:
-                raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail="La puntuación debe estar comprendida entre 1 y 5.",
+                raise DomainValidationException(
+                    detail="La puntuación debe estar comprendida entre 1 y 5."
                 )
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=self.cfg.integrity_fallback_msg,
-            )
+            raise EntityConflictException(detail=self.cfg.integrity_fallback_msg)
         except DBAPIError as exc:
             db.rollback()
             orig = getattr(exc, "orig", None)
             error_msg = str(orig) if orig is not None else str(exc)
             if self.cfg.trigger_error_substr in error_msg.lower():
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=self.cfg.not_public_msg.format(target_id=target_id),
+                raise DatabaseOperationException(
+                    detail=self.cfg.not_public_msg.format(target_id=target_id)
                 )
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Error en base de datos: {error_msg}",
+            raise DatabaseOperationException(
+                detail=f"Error en base de datos: {error_msg}"
             )
 
     def get_list(
@@ -175,9 +168,8 @@ class RateController:
             .first()
         )
         if db_rate is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Valoración con id {rate_id} no encontrada.",
+            raise EntityNotFoundException(
+                detail=f"Valoración con id {rate_id} no encontrada."
             )
         if current_user:
             ensure_owner_or_admin(current_user, db_rate.user_id, is_private=True)
@@ -191,11 +183,10 @@ class RateController:
         current_user: AppUserModel | None = None,
     ) -> Any:
         if current_user and not is_admin(current_user) and user_id != current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+            raise EntityNotFoundException(
                 detail=self.cfg.user_not_rated_msg.format(
                     user_id=user_id, target_id=target_id
-                ),
+                )
             )
 
         db_rate = (
@@ -207,11 +198,10 @@ class RateController:
             .first()
         )
         if db_rate is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
+            raise EntityNotFoundException(
                 detail=self.cfg.user_not_rated_msg.format(
                     user_id=user_id, target_id=target_id
-                ),
+                )
             )
         return db_rate
 
@@ -242,9 +232,8 @@ class RateController:
             db.rollback()
             orig = getattr(exc, "orig", None)
             error_msg = str(orig) if orig is not None else str(exc)
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Error al actualizar la valoración: {error_msg}",
+            raise DatabaseOperationException(
+                detail=f"Error al actualizar la valoración: {error_msg}"
             )
 
     def upsert(
@@ -315,9 +304,8 @@ class RateController:
     ) -> dict:
         target = db.get(self.cfg.target_model, target_id)
         if not target:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=self.cfg.score_target_not_found_msg.format(target_id=target_id),
+            raise EntityNotFoundException(
+                detail=self.cfg.score_target_not_found_msg.format(target_id=target_id)
             )
         target_owner_id = getattr(target, self.cfg.target_owner_attr)
         if (
@@ -326,9 +314,8 @@ class RateController:
             and target_owner_id != current_user.id
             and not target.public
         ):
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=self.cfg.score_target_not_found_msg.format(target_id=target_id),
+            raise EntityNotFoundException(
+                detail=self.cfg.score_target_not_found_msg.format(target_id=target_id)
             )
 
         result = (

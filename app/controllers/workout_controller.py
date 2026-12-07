@@ -5,6 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.dependencies import AuditContext
+from app.core.exceptions import (
+    EntityConflictException,
+    EntityNotFoundException,
+    PublicQuotaExceededException,
+)
 from app.core.permissions import is_admin, resolve_owner_id
 from app.models.app_user_model import AppUserModel, RoleUser
 from app.models.audit_model import AuditAction
@@ -20,7 +25,7 @@ def _find_workout(db: Session, workout_id: int, lock: bool = False) -> WorkoutMo
         query = query.with_for_update()
     workout = query.first()
     if workout is None:
-        raise HTTPException(404, "Ejercicio no encontrado")
+        raise EntityNotFoundException(detail="Ejercicio no encontrado")
     return workout
 
 
@@ -34,7 +39,7 @@ def _validate_creator_and_limit(
         .first()
     )
     if creator is None:
-        raise HTTPException(404, "Usuario creador no encontrado")
+        raise EntityNotFoundException(detail="Usuario creador no encontrado")
     if not public or RoleUser(creator.role) is not RoleUser.CLIENTE:
         return
     query = db.query(WorkoutModel).filter(
@@ -43,7 +48,9 @@ def _validate_creator_and_limit(
     if workout_id is not None:
         query = query.filter(WorkoutModel.id != workout_id)
     if query.count() >= 20:
-        raise HTTPException(409, "Un cliente puede tener como máximo 20 ejercicios públicos")
+        raise PublicQuotaExceededException(
+            detail="Un cliente puede tener como máximo 20 ejercicios públicos"
+        )
 
 
 def _validate_unique_name(db: Session, name: str, workout_id: int | None = None) -> None:
@@ -51,7 +58,7 @@ def _validate_unique_name(db: Session, name: str, workout_id: int | None = None)
     if workout_id is not None:
         query = query.filter(WorkoutModel.id != workout_id)
     if query.first() is not None:
-        raise HTTPException(409, "Ya existe un ejercicio con este nombre")
+        raise EntityConflictException(detail="Ya existe un ejercicio con este nombre")
 
 
 def create_workout(

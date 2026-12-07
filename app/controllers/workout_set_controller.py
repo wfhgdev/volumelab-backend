@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.dependencies import AuditContext
+from app.core.exceptions import ClosedSessionException
 from app.core.permissions import ensure_owner_or_admin, is_admin
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction
@@ -37,10 +38,7 @@ def _get_session_bodyweight(db: Session, session_id: int) -> Decimal | None:
     if isinstance(session_status, SessionStatus):
         session_status = session_status.value
     if str(session_status) == SessionStatus.CERRADO.value:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"La sesión {session_id} está cerrada; sus series no se pueden modificar",
-        )
+        raise ClosedSessionException(session_id=session_id)
     bodyweight = row["current_bodyweight_kg"]
     return Decimal(str(bodyweight)) if bodyweight is not None else None
 

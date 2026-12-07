@@ -132,3 +132,72 @@ class ResourceNotFoundException(HTTPException):
             status_code=status.HTTP_404_NOT_FOUND,
             detail=detail,
         )
+
+
+# Excepciones genéricas de dominio y persistencia
+class EntityNotFoundException(HTTPException):
+    def __init__(
+        self,
+        entity: str = "Recurso",
+        record_id: int | str | None = None,
+        detail: str | None = None,
+    ):
+        if detail is None:
+            detail = (
+                f"{entity} con id {record_id} no encontrado"
+                if record_id is not None
+                else f"{entity} no encontrado"
+            )
+        super().__init__(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=detail,
+        )
+
+
+class EntityConflictException(HTTPException):
+    def __init__(self, detail: str = "Conflicto de integridad con el recurso"):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=detail,
+        )
+
+
+class PublicQuotaExceededException(HTTPException):
+    def __init__(
+        self,
+        detail: str = "Un cliente puede tener como máximo 20 recursos públicos",
+    ):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=detail,
+        )
+
+
+class ClosedSessionException(HTTPException):
+    def __init__(self, session_id: int | None = None, detail: str | None = None):
+        if detail is None:
+            detail = (
+                f"La sesión {session_id} está cerrada; sus series no se pueden modificar"
+                if session_id is not None
+                else "La sesión está cerrada; sus series no se pueden modificar"
+            )
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=detail,
+        )
+
+
+class DomainValidationException(HTTPException):
+    def __init__(self, detail: str):
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=detail,
+        )
+
+
+class DatabaseOperationException(HTTPException):
+    def __init__(self, detail: str):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=detail,
+        )
