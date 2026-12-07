@@ -1,6 +1,6 @@
 from datetime import date
 from sqlalchemy import BigInteger, Integer, Date as SQLDate, ForeignKey, CheckConstraint, UniqueConstraint, Identity
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from app.core.database_connection import Base
 from app.models.mesocycle_model import MesocycleModel
 
@@ -30,4 +30,8 @@ class TrainingWeekModel(Base):
     start_date: Mapped[date] = mapped_column(SQLDate, nullable=False)
     end_date: Mapped[date] = mapped_column(SQLDate, nullable=False)
 
-    mesocycle: Mapped["MesocycleModel"] = relationship("MesocycleModel", backref="training_weeks", lazy="select")
+    mesocycle: Mapped["MesocycleModel"] = relationship(
+        "MesocycleModel",
+        backref=backref("training_weeks", passive_deletes="all"),
+        lazy="select",
+    )
