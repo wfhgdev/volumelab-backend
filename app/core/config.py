@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     DB_ECHO: bool = False
 
+    ADMIN_EMAIL: str = "admin@volumelab.com"
+    ADMIN_PASSWORD: str = "Admin1234!"
+
     CLOUDINARY_CLOUD_NAME: str | None = None
     CLOUDINARY_API_KEY: str | None = None
     CLOUDINARY_API_SECRET: str | None = None

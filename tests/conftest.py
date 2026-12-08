@@ -12,6 +12,8 @@ os.environ.update(
     ACCESS_TOKEN_EXPIRE_MINUTES="60",
     DB_NAME=TEST_DATABASE_NAME,
     DB_ECHO="false",
+    ADMIN_EMAIL="admin@volumelab.com",
+    ADMIN_PASSWORD="Admin1234!",
 )
 
 import pytest
@@ -24,7 +26,6 @@ from app.core.security import create_access_token, hash_password
 from app.models.app_user_model import AppUserModel
 from app.models.mesocycle_model import MesocycleModel, MesocycleStatus
 from app.models.muscle_group_model import MuscleGroupModel
-from app.models.training_week_model import TrainingWeekModel
 from app.models.workout_model import ExerciseType, WorkoutModel
 from app.main import app
 

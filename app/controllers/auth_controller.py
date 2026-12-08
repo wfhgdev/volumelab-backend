@@ -1,12 +1,16 @@
-from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.config import settings
 from app.core.dependencies import AuditContext
+from app.core.exceptions import (
+    BlockedUserException,
+    EntityConflictException,
+    InvalidCredentialsException,
+)
 from app.core.security import create_access_token, hash_password, verify_password
-from app.models.app_user_model import AppUserModel
+from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
 from app.models.audit_model import AuditAction
 from app.models.weight_history_model import WeightHistoryModel
 from app.schemas.app_user_schema import AppUserResponse
@@ -27,10 +31,7 @@ def register_user(
         func.lower(AppUserModel.email) == payload.email.lower()
     ).first()
     if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="El email ya existe",
-        )
+        raise EntityConflictException(detail="El email ya existe")
 
     user = AppUserModel(
         name=payload.name,
@@ -40,8 +41,8 @@ def register_user(
         birth_date=payload.birth_date,
         gender=payload.gender,
         height_cm=payload.height_cm,
-        role="CLIENTE",
-        status="ACTIVO",
+        role=RoleUser.CLIENTE,
+        status=UserStatus.ACTIVO,
     )
     db.add(user)
     db.flush()
@@ -82,24 +83,13 @@ def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
     ).first()
 
     if user is None or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise InvalidCredentialsException()
 
-    if user.status == "BLOQUEADO":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuario bloqueado",
-        )
+    if user.status == UserStatus.BLOQUEADO:
+        raise BlockedUserException()
 
-    if user.status != "ACTIVO":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if user.status != UserStatus.ACTIVO:
+        raise InvalidCredentialsException()
 
     access_token = create_access_token(user_id=user.id, role=user.role)
     return TokenResponse(

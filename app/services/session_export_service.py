@@ -9,8 +9,8 @@ from typing import Any, Iterable
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
+from app.models.workout_model import ExerciseType
 from app.schemas.workout_session_schema import ExportFormatEnum
-from app.schemas.workout_set_schema import WorkoutSetExerciseType
 
 
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -18,8 +18,8 @@ _INVALID_XML_CHARACTERS = re.compile(
     r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]"
 )
 _VOLUME_UNITS = {
-    WorkoutSetExerciseType.DINAMICO: "kg·rep",
-    WorkoutSetExerciseType.ISOMETRICO: "kg·s",
+    ExerciseType.DYNAMIC: "kg·rep",
+    ExerciseType.ISOMETRIC: "kg·s",
 }
 
 
@@ -181,7 +181,7 @@ def build_session_xlsx(
         (
             item.volume_load
             for item in sets
-            if item.exercise_type == WorkoutSetExerciseType.DINAMICO
+            if item.exercise_type == ExerciseType.DYNAMIC
             and item.volume_load is not None
         ),
         Decimal("0"),
@@ -190,7 +190,7 @@ def build_session_xlsx(
         (
             item.volume_load
             for item in sets
-            if item.exercise_type == WorkoutSetExerciseType.ISOMETRICO
+            if item.exercise_type == ExerciseType.ISOMETRIC
             and item.volume_load is not None
         ),
         Decimal("0"),

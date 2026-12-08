@@ -8,7 +8,6 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from app.models.app_user_model import AppUserModel
 from app.models.session_rate_model import SessionRateModel
-from app.models.workout_model import ExerciseType, WorkoutModel
 from app.models.workout_rate_model import WorkoutRateModel
 from app.models.workout_session_model import WorkoutSessionModel
 from tests.postgres_fixtures import migrate_database
@@ -67,27 +66,34 @@ def seed_catalog(db):
     )
     db.add(user)
     db.flush()
-    workouts = {
-        "public_workout": WorkoutModel(name="Public exercise", public=True, state=True),
-        "private_workout": WorkoutModel(name="Private exercise", public=False, state=True),
-        "inactive_workout": WorkoutModel(name="Inactive exercise", public=True, state=False),
+    workout_specs = (
+        ("public_workout", "Public exercise", True, True),
+        ("private_workout", "Private exercise", False, True),
+        ("inactive_workout", "Inactive exercise", True, False),
+    )
+    workout_ids = {
+        key: db.execute(
+            text(
+                "INSERT INTO workout (name, type, public, state, created_by) "
+                "VALUES (:name, 'DINAMICO', :public, :state, :created_by) RETURNING id"
+            ),
+            {"name": name, "public": public, "state": state, "created_by": user.id},
+        ).scalar_one()
+        for key, name, public, state in workout_specs
     }
-    for workout in workouts.values():
-        workout.type = ExerciseType.DYNAMIC
-        workout.created_by = user.id
     sessions = {
         "public_session": WorkoutSessionModel(user_id=user.id, session_date=date(2026, 1, 1), public=True),
         "private_session": WorkoutSessionModel(user_id=user.id, session_date=date(2026, 1, 2), public=False),
     }
-    db.add_all([*workouts.values(), *sessions.values()])
+    db.add_all(sessions.values())
     db.flush()
-    workout_rate = WorkoutRateModel(id_workout=workouts["public_workout"].id, user_id=user.id, rate=5)
+    workout_rate = WorkoutRateModel(id_workout=workout_ids["public_workout"], user_id=user.id, rate=5)
     session_rate = SessionRateModel(id_workout_session=sessions["public_session"].id, user_id=user.id, rate=5)
     db.add_all([workout_rate, session_rate])
     db.commit()
     return {
         "user": user.id, "workout_rate": workout_rate.id, "session_rate": session_rate.id,
-        **{name: row.id for name, row in workouts.items()},
+        **workout_ids,
         **{name: row.id for name, row in sessions.items()},
     }
 
