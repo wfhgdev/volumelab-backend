@@ -35,7 +35,7 @@ jobs:
       APP_DESCRIPTION: VOLUMEN_FASTAPI_BACKEND
       DB_HOST: ${{ secrets.DB_HOST }}
       DB_PORT: "5432"
-      DB_NAME: volumelab
+      DB_NAME: postgres
       DB_USER: ${{ secrets.DB_USER }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       DRIVER_NAME: postgresql+psycopg
