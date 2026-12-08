@@ -35,7 +35,7 @@ def add_user(db, role="ADMIN", email=None):
 @pytest.fixture(scope="module")
 def group_engine(postgres_database_factory):
     with postgres_database_factory() as engine:
-        migrate_database(engine, "a9d1b6c2e730")
+        migrate_database(engine, "c3e8f1a4b290")
         yield engine
 
 

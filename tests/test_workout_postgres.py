@@ -168,7 +168,7 @@ def test_physical_deletion_is_restricted_when_sets_exist(postgres_db, postgres_u
 @pytest.mark.parametrize("access", ["api", "database"])
 def test_concurrent_public_creation_never_exceeds_twenty(postgres_database_factory, access):
     with postgres_database_factory() as engine:
-        migrate_database(engine)
+        migrate_database(engine, "c3e8f1a4b290")
         if access == "api":
             migrate_database(engine, "f3a8b91c4d02")
         with Session(engine) as db:
