@@ -14,6 +14,18 @@ Este repositorio centraliza la autenticación y autorización por roles, la gest
 
 ---
 
+## Estado de los tests
+
+> Esta sección se **actualiza automáticamente** al finalizar cada ejecución de GitHub Actions sobre `main`, `feature/**` y `fix/**` (ver [Pruebas e integración continua](#pruebas-e-integraci%C3%B3n-continua)). No la edites a mano: los cambios entre los marcadores se sobrescriben.
+
+<!-- TEST-RESULTS:START -->
+[![Tests](https://github.com/wfhgdev/volumelab-backend/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/wfhgdev/volumelab-backend/actions/workflows/tests.yml)
+
+_Pendiente de la primera ejecución._
+<!-- TEST-RESULTS:END -->
+
+---
+
 ## Inicio rápido
 
 Para tener la API funcionando en local en cinco comandos (requiere Python 3.11+ y un PostgreSQL accesible):
@@ -37,6 +49,7 @@ Más detalle en [Instalación, migraciones, seeders y ejecución local](#instala
 
 ## Tabla de contenidos
 
+0. [Estado de los tests](#estado-de-los-tests)
 1. [Resumen del dominio](#resumen-del-dominio)
 2. [Estado de implementación](#estado-de-implementación)
 3. [Stack tecnológico](#stack-tecnol%C3%B3gico)
@@ -761,6 +774,8 @@ El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) se ejec
 2. Instala Python 3.11 y las dependencias (`pip install -r requirements.txt`).
 3. Ejecuta `alembic upgrade heads`.
 4. Ejecuta `pytest -v`.
+
+Tras la ejecución (aunque haya fallos), el workflow sube el informe `test-results.xml` como *artifact* y, **solo en *push* a `main`, `feature/**` o `fix/**`**, regenera la sección [Estado de los tests](#estado-de-los-tests) con [`.github/scripts/update_readme_tests.py`](.github/scripts/update_readme_tests.py) y hace un commit automático en esa misma rama `docs: update test results summary [skip ci]` (el `[skip ci]` evita ejecuciones en bucle). Al fusionar una rama de trabajo puede aparecer un conflicto en el bloque entre marcadores: resuélvelo quedándote con cualquiera de las dos versiones, porque el siguiente *push* a `main` lo regenera. Si `main` tiene protección de rama que impide el *push* del bot, hay que permitir a `github-actions[bot]` saltarse esa regla o cambiar a un flujo con Pull Request.
 
 La configuración se inyecta mediante **GitHub Secrets** (*Settings → Secrets and variables → Actions*). Debes definir todos estos secretos para que el pipeline funcione: `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DRIVER_NAME`, `DB_ECHO`, `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CORS_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y `CLOUDINARY_UPLOAD_FOLDER`. Para el servicio de PostgreSQL de CI, `DB_HOST` suele ser `localhost`.
 
