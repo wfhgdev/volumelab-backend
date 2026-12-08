@@ -30,15 +30,15 @@ jobs:
           --health-retries 5
 
     env:
-      APP_NAME: ${{ secrets.APP_NAME }}
-      APP_VERSION: ${{ secrets.APP_VERSION }}
-      APP_DESCRIPTION: ${{ secrets.APP_DESCRIPTION }}
-      DB_HOST: ${{ secrets.DB_HOST }}
-      DB_PORT: ${{ secrets.DB_PORT }}
-      DB_NAME: ${{ secrets.DB_NAME }}
-      DB_USER: ${{ secrets.DB_USER }}
-      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-      DRIVER_NAME: ${{ secrets.DRIVER_NAME }}
+      APP_NAME: API_TEMPLATE
+      APP_VERSION: "1.0.0"
+      APP_DESCRIPTION: VOLUMEN_FASTAPI_BACKEND
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: volumelab
+      DB_USER: postgres
+      DB_PASSWORD: ci_password
+      DRIVER_NAME: postgresql+psycopg
       DB_ECHO: ${{ secrets.DB_ECHO }}
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
       ALGORITHM: ${{ secrets.ALGORITHM }}
