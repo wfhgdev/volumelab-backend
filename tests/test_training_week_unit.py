@@ -117,7 +117,7 @@ class TestTrainingWeekController:
             training_week_controller.get_training_week_by_id(db_session, 99999)
 
     def test_update_training_week_order_conflict(self, db_session, test_mesocycle):
-        week1 = training_week_controller.create_training_week(
+        training_week_controller.create_training_week(
             db_session,
             TrainingWeekCreate(
                 mesocycle_id=test_mesocycle.id,

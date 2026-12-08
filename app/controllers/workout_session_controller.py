@@ -9,8 +9,19 @@ from app.models.app_user_model import AppUserModel, RoleUser
 from app.models.audit_model import AuditAction
 from app.models.mesocycle_model import MesocycleModel
 from app.models.training_week_model import TrainingWeekModel
-from app.models.workout_session_model import WorkoutSessionModel
-from app.schemas.workout_session_schema import SessionStatusEnum, WorkoutSessionCreate, WorkoutSessionUpdate
+from app.models.workout_model import WorkoutModel
+from app.models.workout_session_model import SessionStatus, WorkoutSessionModel
+from app.models.workout_set_model import WorkoutSetModel
+from app.schemas.workout_session_schema import (
+    ExportFormatEnum,
+    WorkoutSessionCreate,
+    WorkoutSessionUpdate,
+)
+from app.services.session_export_service import (
+    SessionExportMetadata,
+    SessionExportSetItem,
+    generate_session_export,
+)
 
 
 MAX_PUBLIC_SESSIONS_PER_CLIENT = 20
@@ -21,7 +32,7 @@ def get_workout_sessions(
     current_user: AppUserModel | None = None,
     user_id: Optional[int] = None,
     week_id: Optional[int] = None,
-    status: Optional[SessionStatusEnum] = None,
+    status: Optional[SessionStatus] = None,
     public: Optional[bool] = None,
     skip: int = 0,
     limit: int = 100,
@@ -259,3 +270,102 @@ def delete_workout_session(
     if audit_context is not None:
         record_audit_event(db, "workout_session", record_id, AuditAction.DELETE, audit_context)
     db.commit()
+
+
+def export_workout_session(
+    db: Session,
+    workout_session_id: int,
+    export_format: ExportFormatEnum,
+    current_user: AppUserModel | None = None,
+    audit_context: AuditContext | None = None,
+) -> tuple[bytes, str, str]:
+    """Exporta una sesión de entrenamiento y sus series a CSV o Excel."""
+    workout_session = get_workout_session_by_id(
+        db, workout_session_id, current_user=current_user
+    )
+
+    unrestricted_access = current_user is None or is_admin(current_user)
+    can_read_owner = unrestricted_access or current_user.id == workout_session.user_id
+    owner = db.get(AppUserModel, workout_session.user_id) if can_read_owner else None
+    if owner is not None:
+        user_name = f"{owner.name} {owner.lastname}".strip() if owner.lastname else owner.name
+    else:
+        user_name = str(workout_session.user_id)
+
+    mesocycle_name: str | None = None
+    week_order: int | None = None
+    if workout_session.week_id is not None:
+        week = db.get(TrainingWeekModel, workout_session.week_id)
+        if week is not None:
+            mesocycle = db.get(MesocycleModel, week.mesocycle_id)
+            if mesocycle is not None and (
+                unrestricted_access or mesocycle.user_id == current_user.id
+            ):
+                mesocycle_name = mesocycle.name
+                week_order = week.week_order
+
+    set_rows = db.execute(
+        select(WorkoutSetModel, WorkoutModel)
+        .join(WorkoutModel, WorkoutSetModel.exercise_id == WorkoutModel.id)
+        .where(WorkoutSetModel.session_id == workout_session.id)
+        .order_by(WorkoutSetModel.exercise_order.asc(), WorkoutSetModel.set_number.asc())
+    ).all()
+
+    status_value = (
+        workout_session.status.value
+        if hasattr(workout_session.status, "value")
+        else str(workout_session.status)
+    )
+    metadata = SessionExportMetadata(
+        session_id=workout_session.id,
+        user_id=workout_session.user_id,
+        user_name=user_name,
+        title=workout_session.title,
+        session_date=workout_session.session_date,
+        status=status_value,
+        public=workout_session.public,
+        current_bodyweight_kg=workout_session.current_bodyweight_kg,
+        observation=workout_session.observation,
+        mesocycle_name=mesocycle_name,
+        week_order=week_order,
+        created_at=workout_session.created_at,
+        closed_at=workout_session.closed_at,
+    )
+
+    sets = [
+        SessionExportSetItem(
+            exercise_order=workout_set.exercise_order,
+            exercise_name=(
+                workout.name
+                if unrestricted_access or workout.public or workout.created_by == current_user.id
+                else None
+            ),
+            exercise_type=(
+                workout.type.value
+                if hasattr(workout.type, "value")
+                else str(workout.type)
+            ),
+            set_number=workout_set.set_number,
+            added_weight_kg=workout_set.added_weight_kg,
+            effective_weight_kg=workout_set.effective_weight_kg,
+            reps=workout_set.reps,
+            duration_second=workout_set.duration_second,
+            rir=workout_set.rir,
+            one_rm_kg=workout_set.one_rm_kg,
+            one_rm_percentage=workout_set.one_rm_percentage,
+            volume_load=workout_set.volume_load,
+            completed=workout_set.completed,
+            note=workout_set.note,
+        )
+        for workout_set, workout in set_rows
+    ]
+
+    content, media_type, filename = generate_session_export(export_format, metadata, sets)
+
+    if audit_context is not None:
+        record_audit_event(
+            db, "workout_session", str(workout_session.id), AuditAction.EXPORT, audit_context
+        )
+        db.commit()
+
+    return content, media_type, filename

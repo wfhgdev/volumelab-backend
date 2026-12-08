@@ -1,5 +1,4 @@
 from decimal import Decimal
-from enum import Enum as PythonEnum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -21,16 +20,6 @@ _NON_NULLABLE_UPDATE_FIELDS = (
     "set_number",
     "completed",
 )
-
-
-class WorkoutSetExerciseType(str, PythonEnum):
-    DINAMICO = "DINAMICO"
-    ISOMETRICO = "ISOMETRICO"
-
-
-class WorkoutSetSessionStatus(str, PythonEnum):
-    ABIERTO = "ABIERTO"
-    CERRADO = "CERRADO"
 
 
 class WorkoutSetBase(BaseModel):

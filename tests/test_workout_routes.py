@@ -2,7 +2,6 @@ import pytest
 from sqlalchemy import text
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from app.core.database_connection import get_db

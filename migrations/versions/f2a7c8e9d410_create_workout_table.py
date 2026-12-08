@@ -18,9 +18,14 @@ def _validate_existing_table(bind) -> None:
         "allow_negative_ballast": (sa.Boolean, False), "public": (sa.Boolean, False),
         "state": (sa.Boolean, False), "created_by": (sa.BigInteger, True),
     }
-    if columns.keys() != expected.keys():
+    optional_columns = {
+        "image_start_url": (sa.String, True),
+        "image_end_url": (sa.String, True),
+    }
+    extra_columns = set(columns.keys()) - set(expected.keys())
+    if not set(expected.keys()).issubset(columns.keys()) or not extra_columns.issubset(optional_columns.keys()):
         raise RuntimeError("The existing workout columns do not match the expected schema")
-    for name, (column_type, nullable) in expected.items():
+    for name, (column_type, nullable) in (expected | {k: optional_columns[k] for k in extra_columns}).items():
         column = columns[name]
         if not isinstance(column["type"], column_type) or column["nullable"] != nullable:
             raise RuntimeError(f"The existing workout column {name} is incompatible")

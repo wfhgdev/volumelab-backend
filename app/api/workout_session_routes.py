@@ -1,11 +1,14 @@
+import io
 from typing import Annotated, List, Optional
 from fastapi import APIRouter, Depends, Query, status as http_status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.core.database_connection import get_db
 from app.core.dependencies import AuditContext, get_audit_context, get_current_user
 from app.models.app_user_model import AppUserModel
+from app.models.workout_session_model import SessionStatus
 from app.schemas.workout_session_schema import (
-    SessionStatusEnum,
+    ExportFormatEnum,
     WorkoutSessionCreate,
     WorkoutSessionResponse,
     WorkoutSessionUpdate,
@@ -40,7 +43,7 @@ def list_workout_sessions(
     current_user: CurrentUser,
     user_id: Optional[int] = Query(None, description="Filtrar sesiones por ID de usuario"),
     week_id: Optional[int] = Query(None, description="Filtrar sesiones por ID de semana"),
-    status: Optional[SessionStatusEnum] = Query(None, description="Filtrar sesiones por estado"),
+    status: Optional[SessionStatus] = Query(None, description="Filtrar sesiones por estado"),
     public: Optional[bool] = Query(None, description="Filtrar sesiones por visibilidad"),
     skip: int = Query(0, ge=0, description="Registros a omitir"),
     limit: int = Query(100, ge=1, le=500, description="Máximo de registros a retornar"),
@@ -65,6 +68,31 @@ def get_workout_session(
 ):
     return workout_session_controller.get_workout_session_by_id(
         db=db, workout_session_id=workout_session_id, current_user=current_user
+    )
+
+
+@router.get("/{workout_session_id}/export", status_code=http_status.HTTP_200_OK)
+def export_workout_session(
+    workout_session_id: int,
+    db: DatabaseSession,
+    current_user: CurrentUser,
+    audit_context: RequestAuditContext,
+    format: ExportFormatEnum = Query(
+        ExportFormatEnum.CSV,
+        description="Formato de exportación (csv o xlsx)",
+    ),
+):
+    content, media_type, filename = workout_session_controller.export_workout_session(
+        db=db,
+        workout_session_id=workout_session_id,
+        export_format=format,
+        current_user=current_user,
+        audit_context=audit_context,
+    )
+    return StreamingResponse(
+        io.BytesIO(content),
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

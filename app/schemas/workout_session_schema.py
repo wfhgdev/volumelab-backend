@@ -4,13 +4,15 @@ from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.models.workout_session_model import SessionStatus
+
 
 _NON_NULLABLE_UPDATE_FIELDS = ("user_id", "session_date", "public", "status")
 
 
-class SessionStatusEnum(str, Enum):
-    ABIERTO = "ABIERTO"
-    CERRADO = "CERRADO"
+class ExportFormatEnum(str, Enum):
+    CSV = "csv"
+    XLSX = "xlsx"
 
 
 class WorkoutSessionBase(BaseModel):
@@ -24,13 +26,13 @@ class WorkoutSessionBase(BaseModel):
     observation: Optional[str] = Field(None, description="Observaciones de la sesión")
     closed_at: Optional[datetime] = Field(None, description="Fecha de cierre de la sesión")
     public: bool = Field(False, description="Si la sesión es pública")
-    status: SessionStatusEnum = Field(SessionStatusEnum.ABIERTO, description="Estado de la sesión")
+    status: SessionStatus = Field(SessionStatus.ABIERTO, description="Estado de la sesión")
 
     @model_validator(mode="after")
     def validate_status(self) -> "WorkoutSessionBase":
-        if self.status == SessionStatusEnum.CERRADO and self.closed_at is None:
+        if self.status == SessionStatus.CERRADO and self.closed_at is None:
             raise ValueError("closed_at is required when status is CERRADO")
-        if self.status == SessionStatusEnum.ABIERTO and self.closed_at is not None:
+        if self.status == SessionStatus.ABIERTO and self.closed_at is not None:
             raise ValueError("closed_at must be null when status is ABIERTO")
         return self
 
@@ -50,7 +52,7 @@ class WorkoutSessionUpdate(BaseModel):
     observation: Optional[str] = Field(None, description="Observaciones de la sesión")
     closed_at: Optional[datetime] = Field(None, description="Fecha de cierre de la sesión")
     public: Optional[bool] = Field(None, description="Si la sesión es pública")
-    status: Optional[SessionStatusEnum] = Field(None, description="Estado de la sesión")
+    status: Optional[SessionStatus] = Field(None, description="Estado de la sesión")
 
     @model_validator(mode="after")
     def validate_non_nullable_fields(self) -> "WorkoutSessionUpdate":
@@ -71,6 +73,6 @@ class WorkoutSessionResponse(BaseModel):
     created_at: datetime
     closed_at: Optional[datetime]
     public: bool
-    status: SessionStatusEnum
+    status: SessionStatus
 
     model_config = ConfigDict(from_attributes=True)

@@ -1,29 +1,37 @@
-from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.config import settings
 from app.core.dependencies import AuditContext
+from app.core.exceptions import (
+    BlockedUserException,
+    EntityConflictException,
+    InvalidCredentialsException,
+)
 from app.core.security import create_access_token, hash_password, verify_password
-from app.models.app_user_model import AppUserModel
+from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
 from app.models.audit_model import AuditAction
-from app.schemas.auth_schema import LoginRequest, RegisterRequest, TokenResponse
+from app.models.weight_history_model import WeightHistoryModel
+from app.schemas.app_user_schema import AppUserResponse
+from app.schemas.auth_schema import (
+    LoginRequest,
+    RegisterRequest,
+    RegisterResponse,
+    TokenResponse,
+)
 
 
 def register_user(
     db: Session,
     payload: RegisterRequest,
     endpoint: str = "POST /auth/register",
-) -> AppUserModel:
+) -> RegisterResponse:
     existing = db.query(AppUserModel).filter(
         func.lower(AppUserModel.email) == payload.email.lower()
     ).first()
     if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="El email ya existe",
-        )
+        raise EntityConflictException(detail="El email ya existe")
 
     user = AppUserModel(
         name=payload.name,
@@ -33,16 +41,40 @@ def register_user(
         birth_date=payload.birth_date,
         gender=payload.gender,
         height_cm=payload.height_cm,
-        role="CLIENTE",
-        status="ACTIVO",
+        role=RoleUser.CLIENTE,
+        status=UserStatus.ACTIVO,
     )
     db.add(user)
     db.flush()
     audit_context = AuditContext(user_id=user.id, endpoint=endpoint[:255])
     record_audit_event(db, "app_user", str(user.id), AuditAction.INSERT, audit_context)
+
+    weight_record: WeightHistoryModel | None = None
+    if payload.initial_weight_kg is not None:
+        weight_record = WeightHistoryModel(
+            user_id=user.id,
+            weight_kg=payload.initial_weight_kg,
+        )
+        db.add(weight_record)
+        db.flush()
+        record_audit_event(
+            db,
+            "weight_history",
+            str(weight_record.id),
+            AuditAction.INSERT,
+            audit_context,
+        )
+
     db.commit()
     db.refresh(user)
-    return user
+    if weight_record is not None:
+        db.refresh(weight_record)
+
+    response_data = AppUserResponse.model_validate(user).model_dump()
+    response_data["initial_weight_kg"] = (
+        weight_record.weight_kg if weight_record is not None else None
+    )
+    return RegisterResponse(**response_data)
 
 
 def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
@@ -51,24 +83,13 @@ def login_user(db: Session, payload: LoginRequest) -> TokenResponse:
     ).first()
 
     if user is None or not verify_password(payload.password, user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise InvalidCredentialsException()
 
-    if user.status == "BLOQUEADO":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Usuario bloqueado",
-        )
+    if user.status == UserStatus.BLOQUEADO:
+        raise BlockedUserException()
 
-    if user.status != "ACTIVO":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Credenciales inválidas",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if user.status != UserStatus.ACTIVO:
+        raise InvalidCredentialsException()
 
     access_token = create_access_token(user_id=user.id, role=user.role)
     return TokenResponse(
