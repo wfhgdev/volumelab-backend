@@ -37,7 +37,7 @@ jobs:
       DB_PORT: "5432"
       DB_NAME: volumelab
       DB_USER: postgres
-      DB_PASSWORD: ci_password
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       DRIVER_NAME: postgresql+psycopg
       DB_ECHO: ${{ secrets.DB_ECHO }}
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
