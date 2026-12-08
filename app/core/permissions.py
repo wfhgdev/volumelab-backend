@@ -1,11 +1,14 @@
-from fastapi import HTTPException, status
-
-from app.models.app_user_model import AppUserModel
+from app.core.exceptions import (
+    ForbiddenResourceException,
+    PermissionDeniedException,
+    ResourceNotFoundException,
+)
+from app.models.app_user_model import AppUserModel, RoleUser
 
 
 def is_admin(user: AppUserModel) -> bool:
     """Verifica si el usuario tiene rol de administrador."""
-    return user.role == "ADMIN"
+    return user.role == RoleUser.ADMIN
 
 
 def resolve_owner_id(current_user: AppUserModel, requested_id: int | None) -> int:
@@ -18,9 +21,8 @@ def resolve_owner_id(current_user: AppUserModel, requested_id: int | None) -> in
         return requested_id if requested_id is not None else current_user.id
 
     if requested_id is not None and requested_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No tienes permiso para operar a nombre de otro usuario",
+        raise PermissionDeniedException(
+            detail="No tienes permiso para operar a nombre de otro usuario"
         )
     return current_user.id
 
@@ -42,12 +44,6 @@ def ensure_owner_or_admin(
         return
 
     if is_private:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Recurso no encontrado",
-        )
+        raise ResourceNotFoundException()
 
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="No tienes permiso para modificar este recurso",
-    )
+    raise ForbiddenResourceException()

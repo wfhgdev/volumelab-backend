@@ -7,15 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.controllers.audit_controller import record_audit_event
 from app.core.dependencies import AuditContext
+from app.core.exceptions import ClosedSessionException
 from app.core.permissions import ensure_owner_or_admin, is_admin
 from app.models.app_user_model import AppUserModel
 from app.models.audit_model import AuditAction
-from app.models.workout_session_model import WorkoutSessionModel
-from app.models.workout_set_model import (
-    WorkoutSetExerciseType,
-    WorkoutSetModel,
-    WorkoutSetSessionStatus,
-)
+from app.models.workout_model import ExerciseType
+from app.models.workout_session_model import SessionStatus, WorkoutSessionModel
+from app.models.workout_set_model import WorkoutSetModel
 from app.schemas.workout_set_schema import WorkoutSetCreate, WorkoutSetUpdate
 
 
@@ -37,13 +35,10 @@ def _get_session_bodyweight(db: Session, session_id: int) -> Decimal | None:
             detail=f"Sesión con id {session_id} no encontrada",
         )
     session_status = row["status"]
-    if isinstance(session_status, WorkoutSetSessionStatus):
+    if isinstance(session_status, SessionStatus):
         session_status = session_status.value
-    if str(session_status) == WorkoutSetSessionStatus.CERRADO.value:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"La sesión {session_id} está cerrada; sus series no se pueden modificar",
-        )
+    if str(session_status) == SessionStatus.CERRADO.value:
+        raise ClosedSessionException(session_id=session_id)
     bodyweight = row["current_bodyweight_kg"]
     return Decimal(str(bodyweight)) if bodyweight is not None else None
 
@@ -67,7 +62,7 @@ def _get_exercise_info(db: Session, exercise_id: int) -> tuple[bool, str, bool, 
             detail=f"El ejercicio {exercise_id} está desactivado",
         )
     exercise_type = row["type"]
-    if isinstance(exercise_type, WorkoutSetExerciseType):
+    if isinstance(exercise_type, ExerciseType):
         exercise_type = exercise_type.value
     return (
         bool(row["is_bodyweight"]),
@@ -155,8 +150,8 @@ def _calculate_values(
     _validate_ballast(added_weight_kg, allow_positive, allow_negative)
     _validate_reps_duration(reps, duration_second)
 
-    dynamic = WorkoutSetExerciseType.DINAMICO.value
-    isometric = WorkoutSetExerciseType.ISOMETRICO.value
+    dynamic = ExerciseType.DYNAMIC.value
+    isometric = ExerciseType.ISOMETRIC.value
     if exercise_type == dynamic and reps is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

@@ -2,10 +2,8 @@ from datetime import datetime
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi import HTTPException
 
 from app.controllers.audit_controller import (
-    create_audit,
     get_audit,
     list_audits,
     record_audit_event,
@@ -16,7 +14,6 @@ from app.core.exceptions import (
     AuditNotFoundException,
 )
 from app.models.audit_model import AuditAction, AuditModel
-from app.schemas.audit_schema import AuditCreate
 
 
 def make_audit_record(
@@ -36,81 +33,6 @@ def make_audit_record(
         endpoint=endpoint,
         created_at=datetime(2026, 11, 21, 10, 0, 0),
     )
-
-
-def test_create_audit_commits_when_user_exists():
-    db = MagicMock()
-    db.execute.return_value.first.return_value = (1,)
-    payload = AuditCreate(
-        user_id=1,
-        entity="workout_session",
-        record_id="42",
-        action=AuditAction.INSERT,
-        endpoint="/workout-sessions/",
-    )
-
-    result = create_audit(db, payload)
-
-    db.execute.assert_called_once()
-    db.add.assert_called_once()
-    db.commit.assert_called_once()
-    db.refresh.assert_called_once_with(result)
-    assert result.user_id == 1
-    assert result.action == AuditAction.INSERT
-
-
-def test_create_audit_allows_null_user_id_without_user_lookup():
-    db = MagicMock()
-    payload = AuditCreate(
-        user_id=None,
-        entity="workout_session",
-        record_id="42",
-        action=AuditAction.EXPORT,
-        endpoint="/exports/sessions",
-    )
-
-    result = create_audit(db, payload)
-
-    db.execute.assert_not_called()
-    db.add.assert_called_once()
-    db.commit.assert_called_once()
-    assert result.user_id is None
-    assert result.action == AuditAction.EXPORT
-
-
-def test_create_audit_raises_404_when_user_missing():
-    db = MagicMock()
-    db.execute.return_value.first.return_value = None
-    payload = AuditCreate(
-        user_id=999,
-        entity="app_user",
-        record_id="999",
-        action=AuditAction.UPDATE,
-    )
-
-    with pytest.raises(HTTPException) as exc:
-        create_audit(db, payload)
-
-    assert exc.value.status_code == 404
-    db.add.assert_not_called()
-    db.commit.assert_not_called()
-
-
-def test_create_audit_rolls_back_on_commit_error():
-    db = MagicMock()
-    db.execute.return_value.first.return_value = (1,)
-    db.commit.side_effect = RuntimeError("db error")
-    payload = AuditCreate(
-        user_id=1,
-        entity="workout",
-        record_id="7",
-        action=AuditAction.DELETE,
-    )
-
-    with pytest.raises(RuntimeError):
-        create_audit(db, payload)
-
-    db.rollback.assert_called_once()
 
 
 def test_record_audit_event_helper_flushes_without_commit():

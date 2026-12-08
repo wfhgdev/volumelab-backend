@@ -1,5 +1,4 @@
 from decimal import Decimal
-from enum import Enum as PythonEnum
 
 from sqlalchemy import (
     BigInteger,
@@ -16,16 +15,6 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database_connection import Base
-
-
-class WorkoutSetExerciseType(str, PythonEnum):
-    DINAMICO = "DINAMICO"
-    ISOMETRICO = "ISOMETRICO"
-
-
-class WorkoutSetSessionStatus(str, PythonEnum):
-    ABIERTO = "ABIERTO"
-    CERRADO = "CERRADO"
 
 
 class WorkoutSetModel(Base):

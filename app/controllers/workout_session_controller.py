@@ -10,11 +10,10 @@ from app.models.audit_model import AuditAction
 from app.models.mesocycle_model import MesocycleModel
 from app.models.training_week_model import TrainingWeekModel
 from app.models.workout_model import WorkoutModel
-from app.models.workout_session_model import WorkoutSessionModel
+from app.models.workout_session_model import SessionStatus, WorkoutSessionModel
 from app.models.workout_set_model import WorkoutSetModel
 from app.schemas.workout_session_schema import (
     ExportFormatEnum,
-    SessionStatusEnum,
     WorkoutSessionCreate,
     WorkoutSessionUpdate,
 )
@@ -33,7 +32,7 @@ def get_workout_sessions(
     current_user: AppUserModel | None = None,
     user_id: Optional[int] = None,
     week_id: Optional[int] = None,
-    status: Optional[SessionStatusEnum] = None,
+    status: Optional[SessionStatus] = None,
     public: Optional[bool] = None,
     skip: int = 0,
     limit: int = 100,

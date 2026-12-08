@@ -16,7 +16,7 @@ from app.main import app
 from app.models.app_user_model import AppUserModel
 from app.models.muscle_group_model import MuscleGroupModel
 from app.models.muscle_workout_model import MuscleRole, MuscleWorkoutModel
-from app.models.workout_model import ExerciseType, WorkoutModel
+from app.models.workout_model import WorkoutModel
 from app.schemas.muscle_workout_schema import MuscleWorkoutCreate, MuscleWorkoutUpdate
 from tests.conftest import create_auth_headers
 from tests.postgres_fixtures import migrate_database
@@ -29,11 +29,14 @@ def seed_catalog(db):
     admin = AppUserModel(name="Admin", email="admin@example.com", password_hash="test", role="ADMIN", status="ACTIVO")
     db.add(admin)
     db.flush()
-    workout = WorkoutModel(name="Squat", type=ExerciseType.DYNAMIC, created_by=admin.id)
+    workout_id = db.execute(
+        text("INSERT INTO workout (name, type, created_by) VALUES ('Squat', 'DINAMICO', :created_by) RETURNING id"),
+        {"created_by": admin.id},
+    ).scalar_one()
     group = MuscleGroupModel(name="Legs", created_by=admin.id)
-    db.add_all([workout, group])
+    db.add(group)
     db.commit()
-    return workout.id, group.id
+    return workout_id, group.id
 
 
 def payload(keys):
@@ -42,6 +45,11 @@ def payload(keys):
 
 def create_series_table(engine):
     with engine.begin() as connection:
+        connection.execute(text(
+            "ALTER TABLE workout "
+            "ADD COLUMN IF NOT EXISTS image_start_url VARCHAR(500), "
+            "ADD COLUMN IF NOT EXISTS image_end_url VARCHAR(500)"
+        ))
         connection.execute(text(
             "CREATE TABLE workout_set (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, "
             "exercise_id integer NOT NULL REFERENCES workout(id) ON DELETE RESTRICT)"
@@ -201,7 +209,7 @@ def test_history_rejections_preserve_association_and_sets(postgres_catalog, meth
 @pytest.mark.parametrize("access", ["api", "database"])
 def test_concurrent_duplicate_pairs_leave_one_link(postgres_database_factory, access):
     with postgres_database_factory() as engine:
-        migrate_database(engine, "a9d1b6c2e730")
+        migrate_database(engine, "c3e8f1a4b290")
         if access == "api":
             migrate_database(engine, "f3a8b91c4d02")
         with Session(engine) as db:
