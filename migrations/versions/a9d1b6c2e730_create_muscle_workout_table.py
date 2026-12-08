@@ -6,9 +6,10 @@ from sqlalchemy.dialects import postgresql
 
 
 revision = "a9d1b6c2e730"
-down_revision = None
-branch_labels = ("muscle_workout",)
-depends_on = ("f2a7c8e9d410", "d3c8a51f9072")
+down_revision = ("f2a7c8e9d410", "d3c8a51f9072")
+branch_labels = None
+depends_on = None
+
 
 
 def _validate_existing_table(bind) -> None:

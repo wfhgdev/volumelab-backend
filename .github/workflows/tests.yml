@@ -30,16 +30,16 @@ jobs:
           --health-retries 5
 
     env:
-      APP_NAME: ${{ secrets.APP_NAME }}
-      APP_VERSION: ${{ secrets.APP_VERSION }}
-      APP_DESCRIPTION: ${{ secrets.APP_DESCRIPTION }}
+      APP_NAME: API_TEMPLATE
+      APP_VERSION: "1.0.0"
+      APP_DESCRIPTION: VOLUMEN_FASTAPI_BACKEND
       DB_HOST: ${{ secrets.DB_HOST }}
-      DB_PORT: ${{ secrets.DB_PORT }}
-      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_PORT: "5432"
+      DB_NAME: postgres
       DB_USER: ${{ secrets.DB_USER }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-      DRIVER_NAME: ${{ secrets.DRIVER_NAME }}
-      DB_ECHO: ${{ secrets.DB_ECHO }}
+      DRIVER_NAME: postgresql+psycopg
+      DB_ECHO: "FALSE"
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
       ALGORITHM: ${{ secrets.ALGORITHM }}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${{ secrets.ACCESS_TOKEN_EXPIRE_MINUTES }}
