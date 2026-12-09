@@ -1,7 +1,7 @@
 from datetime import date
 from enum import Enum
 from sqlalchemy import BigInteger, Integer, String, Date as SQLDate, ForeignKey, CheckConstraint, Enum as SQLEnum, Identity
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from app.core.database_connection import Base
 from app.models.app_user_model import AppUserModel
 
@@ -46,4 +46,8 @@ class MesocycleModel(Base):
         server_default="PLANIFICADO"
     )
 
-    user: Mapped["AppUserModel"] = relationship("AppUserModel", backref="mesocycles", lazy="select")
+    user: Mapped["AppUserModel"] = relationship(
+        "AppUserModel",
+        backref=backref("mesocycles", passive_deletes="all"),
+        lazy="select",
+    )

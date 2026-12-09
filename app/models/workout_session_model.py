@@ -18,7 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from app.core.database_connection import Base
 from app.models.app_user_model import AppUserModel
 from app.models.training_week_model import TrainingWeekModel
@@ -78,5 +78,9 @@ class WorkoutSessionModel(Base):
         server_default="ABIERTO",
     )
 
-    user: Mapped["AppUserModel"] = relationship("AppUserModel", backref="workout_sessions", lazy="select")
+    user: Mapped["AppUserModel"] = relationship(
+        "AppUserModel",
+        backref=backref("workout_sessions", passive_deletes="all"),
+        lazy="select",
+    )
     week: Mapped["TrainingWeekModel"] = relationship("TrainingWeekModel", backref="workout_sessions", lazy="select")
