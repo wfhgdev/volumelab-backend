@@ -282,6 +282,32 @@ def seed_training(db: Session) -> dict[str, int]:
                             "Sesión abierta para seguir registrando series.",
                         )
                     )
+                else:
+                    session_specs.append(
+                        (
+                            week.id,
+                            f"Fuerza Torso - Semana {week.week_order}",
+                            day_a,
+                            False,
+                            week.week_order == 3,
+                            0,
+                            progression + 1,
+                            "Sesión planificada para la próxima semana del mesociclo activo.",
+                        )
+                    )
+                    session_specs.append(
+                        (
+                            week.id,
+                            f"Fuerza Pierna - Semana {week.week_order}",
+                            day_b,
+                            False,
+                            False,
+                            1,
+                            progression + 1,
+                            "Sesión planificada para la próxima semana del mesociclo activo.",
+                        )
+                    )
+                    progression += 1
 
         # Añadir 1 sesión libre sin semana asociada (week_id = NULL) y pública
         freestyle_date = today - timedelta(days=3)
@@ -348,7 +374,12 @@ def seed_training(db: Session) -> dict[str, int]:
                         progression_step=step,
                         set_number=set_num,
                     )
-                    completed = True if should_close else (ex_order == 1 or set_num == 1)
+                    if should_close:
+                        completed = True
+                    elif session_date > today:
+                        completed = False
+                    else:
+                        completed = ex_order == 1 or set_num == 1
                     note = "Serie efectiva objetivo" if set_num == 3 else None
                     db.add(
                         WorkoutSetModel(

@@ -1,3 +1,5 @@
+from datetime import date
+
 from sqlalchemy import func
 
 from app.models.app_user_model import AppUserModel, RoleUser, UserStatus
@@ -92,6 +94,7 @@ def test_full_seeder_pipeline_populates_all_tables_and_is_idempotent(db_session)
     assert session_statuses == {SessionStatus.ABIERTO, SessionStatus.CERRADO}
     assert db_session.query(WorkoutSessionModel).filter(WorkoutSessionModel.week_id.is_(None)).count() > 0
     assert db_session.query(WorkoutSessionModel).filter(WorkoutSessionModel.public.is_(True)).count() > 0
+    assert db_session.query(WorkoutSessionModel).filter(WorkoutSessionModel.session_date > date.today()).count() > 0
 
     # Comprobar series dinámicas e isométricas y coherencia de métricas
     dynamic_sets = (
