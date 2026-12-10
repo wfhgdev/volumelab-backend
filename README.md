@@ -885,7 +885,7 @@ La configuración se inyecta mediante **GitHub Secrets** (*Settings → Secrets 
 | Miembro | Rol |
 | --- | --- |
 | **Jesús González** | Scrum Master |
-| **William Hérnandez** | Product Owner |
+| **William Hernández** | Product Owner |
 | **Oscar Mauricio Mejía** | Developer |
 | **Moisés García** | Developer |
 | **Beatriz Iñiguez Cascales** | Developer |
