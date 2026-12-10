@@ -23,72 +23,72 @@ Este repositorio centraliza la autenticación y autorización por roles, la gest
 
 | Resultado | Total | ✅ Passed | ❌ Failed | 💥 Errores | ⏭️ Skipped | ⏱️ Duración |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **✅ Correcto** | 849 | 737 | 0 | 0 | 112 | 12 min 25 s |
+| **✅ Correcto** | 849 | 737 | 0 | 0 | 112 | 20 min 6 s |
 
-- **Rama:** `main` · **Commit:** [`4653d62`](https://github.com/wfhgdev/volumelab-backend/commit/4653d625887e6cfd8ce7d21b177a86a377351ffc) · **Ejecución:** [#48520280722](https://github.com/wfhgdev/volumelab-backend/actions/runs/48520280722)
-- **Última actualización:** 10/12/2026 10:12 UTC
+- **Rama:** `main` · **Commit:** [`464efb7`](https://github.com/wfhgdev/volumelab-backend/commit/464efb7c6a3983546bba3c08e27cc528de499780) · **Ejecución:** [#48530059137](https://github.com/wfhgdev/volumelab-backend/actions/runs/48530059137)
+- **Última actualización:** 10/12/2026 11:16 UTC
 
 <details>
 <summary><strong>Resultados por módulo de test (56)</strong></summary>
 
 | Módulo | Passed | Failed | Errores | Skipped | Duración |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `test_admin_seeder` | 3 | 0 | 0 | 0 | 17.0 s |
-| `test_app_user_controller` | 6 | 0 | 0 | 0 | 6.6 s |
-| `test_app_user_feature` | 9 | 0 | 0 | 0 | 10.6 s |
-| `test_app_user_permissions` | 11 | 0 | 0 | 0 | 12.7 s |
-| `test_app_user_routes` | 4 | 0 | 0 | 0 | 3.2 s |
+| `test_admin_seeder` | 3 | 0 | 0 | 0 | 27.3 s |
+| `test_app_user_controller` | 6 | 0 | 0 | 0 | 10.6 s |
+| `test_app_user_feature` | 9 | 0 | 0 | 0 | 16.9 s |
+| `test_app_user_permissions` | 11 | 0 | 0 | 0 | 20.4 s |
+| `test_app_user_routes` | 4 | 0 | 0 | 0 | 5.1 s |
 | `test_app_user_schema` | 14 | 0 | 0 | 0 | 0.0 s |
-| `test_audit_automatic` | 18 | 0 | 0 | 0 | 45.1 s |
+| `test_audit_automatic` | 18 | 0 | 0 | 0 | 1 min 13 s |
 | `test_audit_controller` | 7 | 0 | 0 | 0 | 0.0 s |
-| `test_audit_feature` | 7 | 0 | 0 | 0 | 4.2 s |
+| `test_audit_feature` | 7 | 0 | 0 | 0 | 6.6 s |
 | `test_audit_routes` | 11 | 0 | 0 | 0 | 0.0 s |
 | `test_audit_schema` | 18 | 0 | 0 | 0 | 0.0 s |
-| `test_auth_feature` | 17 | 0 | 0 | 0 | 11.5 s |
-| `test_auth_routes` | 19 | 0 | 0 | 0 | 6.1 s |
+| `test_auth_feature` | 17 | 0 | 0 | 0 | 18.3 s |
+| `test_auth_routes` | 19 | 0 | 0 | 0 | 9.7 s |
 | `test_config` | 8 | 0 | 0 | 0 | 0.0 s |
-| `test_full_seeders` | 2 | 0 | 0 | 0 | 35.8 s |
-| `test_mesocycle_bdd` | 7 | 0 | 0 | 0 | 9.5 s |
-| `test_mesocycle_delete` | 2 | 0 | 0 | 0 | 5.4 s |
-| `test_mesocycle_unit` | 19 | 0 | 0 | 0 | 18.9 s |
+| `test_full_seeders` | 2 | 0 | 0 | 0 | 58.0 s |
+| `test_mesocycle_bdd` | 7 | 0 | 0 | 0 | 15.2 s |
+| `test_mesocycle_delete` | 2 | 0 | 0 | 0 | 8.9 s |
+| `test_mesocycle_unit` | 19 | 0 | 0 | 0 | 30.4 s |
 | `test_muscle_group_controller` | 14 | 0 | 0 | 0 | 0.0 s |
-| `test_muscle_group_feature` | 14 | 0 | 0 | 0 | 21.3 s |
+| `test_muscle_group_feature` | 14 | 0 | 0 | 0 | 34.4 s |
 | `test_muscle_group_postgres` | 0 | 0 | 0 | 13 | 0.0 s |
-| `test_muscle_group_routes` | 30 | 0 | 0 | 0 | 42.9 s |
+| `test_muscle_group_routes` | 30 | 0 | 0 | 0 | 1 min 9 s |
 | `test_muscle_group_schema` | 18 | 0 | 0 | 0 | 0.0 s |
 | `test_muscle_workout_controller` | 14 | 0 | 0 | 0 | 0.1 s |
-| `test_muscle_workout_feature` | 16 | 0 | 0 | 0 | 41.8 s |
+| `test_muscle_workout_feature` | 16 | 0 | 0 | 0 | 1 min 8 s |
 | `test_muscle_workout_postgres` | 0 | 0 | 0 | 14 | 0.0 s |
-| `test_muscle_workout_routes` | 31 | 0 | 0 | 0 | 1 min 9 s |
+| `test_muscle_workout_routes` | 31 | 0 | 0 | 0 | 1 min 52 s |
 | `test_muscle_workout_schema` | 20 | 0 | 0 | 0 | 0.0 s |
-| `test_permissions` | 46 | 0 | 0 | 0 | 17.3 s |
+| `test_permissions` | 46 | 0 | 0 | 0 | 27.5 s |
 | `test_rating_trigger_migrations` | 0 | 0 | 0 | 74 | 0.0 s |
-| `test_security` | 23 | 0 | 0 | 0 | 0.5 s |
+| `test_security` | 23 | 0 | 0 | 0 | 0.6 s |
 | `test_session_export_service` | 9 | 0 | 0 | 0 | 0.0 s |
-| `test_session_rate_controller` | 11 | 0 | 0 | 0 | 16.8 s |
-| `test_session_rate_feature` | 12 | 0 | 0 | 0 | 18.9 s |
-| `test_session_rate_routes` | 5 | 0 | 0 | 0 | 5.2 s |
+| `test_session_rate_controller` | 11 | 0 | 0 | 0 | 27.3 s |
+| `test_session_rate_feature` | 12 | 0 | 0 | 0 | 31.1 s |
+| `test_session_rate_routes` | 5 | 0 | 0 | 0 | 8.4 s |
 | `test_session_rate_schema` | 12 | 0 | 0 | 0 | 0.0 s |
-| `test_training_week_bdd` | 8 | 0 | 0 | 0 | 13.5 s |
-| `test_training_week_unit` | 23 | 0 | 0 | 0 | 29.0 s |
-| `test_weight_history_controller` | 12 | 0 | 0 | 0 | 12.8 s |
-| `test_weight_history_feature` | 10 | 0 | 0 | 0 | 14.2 s |
-| `test_weight_history_routes` | 11 | 0 | 0 | 0 | 9.0 s |
+| `test_training_week_bdd` | 8 | 0 | 0 | 0 | 21.8 s |
+| `test_training_week_unit` | 23 | 0 | 0 | 0 | 46.8 s |
+| `test_weight_history_controller` | 12 | 0 | 0 | 0 | 20.9 s |
+| `test_weight_history_feature` | 10 | 0 | 0 | 0 | 23.0 s |
+| `test_weight_history_routes` | 11 | 0 | 0 | 0 | 14.4 s |
 | `test_weight_history_schema` | 13 | 0 | 0 | 0 | 0.0 s |
 | `test_workout_controller` | 11 | 0 | 0 | 0 | 0.0 s |
-| `test_workout_feature` | 14 | 0 | 0 | 0 | 24.8 s |
-| `test_workout_images` | 8 | 0 | 0 | 0 | 13.1 s |
+| `test_workout_feature` | 14 | 0 | 0 | 0 | 40.4 s |
+| `test_workout_images` | 8 | 0 | 0 | 0 | 21.3 s |
 | `test_workout_postgres` | 0 | 0 | 0 | 11 | 0.0 s |
-| `test_workout_rate_crud` | 6 | 0 | 0 | 0 | 6.6 s |
-| `test_workout_routes` | 25 | 0 | 0 | 0 | 39.7 s |
+| `test_workout_rate_crud` | 6 | 0 | 0 | 0 | 10.7 s |
+| `test_workout_routes` | 25 | 0 | 0 | 0 | 1 min 4 s |
 | `test_workout_schema` | 25 | 0 | 0 | 0 | 0.0 s |
-| `test_workout_session_controller` | 22 | 0 | 0 | 0 | 23.5 s |
-| `test_workout_session_export` | 19 | 0 | 0 | 0 | 47.1 s |
-| `test_workout_session_feature` | 4 | 0 | 0 | 0 | 5.4 s |
-| `test_workout_session_routes` | 20 | 0 | 0 | 0 | 27.0 s |
+| `test_workout_session_controller` | 22 | 0 | 0 | 0 | 37.9 s |
+| `test_workout_session_export` | 19 | 0 | 0 | 0 | 1 min 16 s |
+| `test_workout_session_feature` | 4 | 0 | 0 | 0 | 8.8 s |
+| `test_workout_session_routes` | 20 | 0 | 0 | 0 | 43.5 s |
 | `test_workout_session_schema` | 22 | 0 | 0 | 0 | 0.0 s |
-| `test_workout_set_bdd` | 6 | 0 | 0 | 0 | 14.6 s |
-| `test_workout_set_crud` | 21 | 0 | 0 | 0 | 44.5 s |
+| `test_workout_set_bdd` | 6 | 0 | 0 | 0 | 23.7 s |
+| `test_workout_set_crud` | 21 | 0 | 0 | 0 | 1 min 12 s |
 
 </details>
 <!-- TEST-RESULTS:END -->
