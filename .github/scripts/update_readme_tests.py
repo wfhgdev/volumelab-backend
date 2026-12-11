@@ -2,8 +2,9 @@
 
 Uso: python .github/scripts/update_readme_tests.py [junit.xml] [README.md]
 
-Reescribe únicamente el contenido entre los marcadores
+Reescribe únicamente el contenido de la primera pareja de marcadores
 <!-- TEST-RESULTS:START --> y <!-- TEST-RESULTS:END -->.
+La fecha de actualización se muestra en hora de Madrid (Europe/Madrid, CET/CEST).
 Variables de entorno (las define GitHub Actions): GITHUB_SERVER_URL, GITHUB_REPOSITORY,
 GITHUB_RUN_ID, GITHUB_SHA, GITHUB_REF_NAME.
 """
@@ -14,9 +15,19 @@ import xml.etree.ElementTree as ET
 from urllib.parse import quote
 from collections import OrderedDict
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 START = "<!-- TEST-RESULTS:START -->"
 END = "<!-- TEST-RESULTS:END -->"
+TIMEZONE_NAME = "Europe/Madrid"
+
+
+def local_timestamp() -> str:
+    try:
+        zone = ZoneInfo(TIMEZONE_NAME)
+    except ZoneInfoNotFoundError:
+        zone = timezone.utc
+    return datetime.now(zone).strftime("%d/%m/%Y %H:%M %Z")
 
 
 def fmt_time(seconds: float) -> str:
@@ -65,7 +76,7 @@ def build_block(modules, totals) -> str:
     total = sum(totals[k] for k in ("passed", "failed", "errors", "skipped"))
     ok = totals["failed"] == 0 and totals["errors"] == 0 and total > 0
     status = "✅ Correcto" if ok else "❌ Con fallos"
-    now = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+    now = local_timestamp()
     run_link = f"[#{run_id}]({server}/{repo}/actions/runs/{run_id})" if run_id else "—"
     commit = f"[`{sha[:7]}`]({server}/{repo}/commit/{sha})" if sha else "—"
 
@@ -108,7 +119,7 @@ def main() -> int:
     if not pattern.search(content):
         print(f"No se encontraron los marcadores {START} / {END} en {readme}", file=sys.stderr)
         return 1
-    new_content = pattern.sub(lambda _: f"{START}\n{block}\n{END}", content)
+    new_content = pattern.sub(lambda _: f"{START}\n{block}\n{END}", content, count=1)
     with open(readme, "w", encoding="utf-8", newline="\n") as f:
         f.write(new_content)
     print(f"README actualizado: {sum(totals[k] for k in ('passed','failed','errors','skipped'))} tests, "

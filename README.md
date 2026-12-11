@@ -12,11 +12,47 @@ API REST y capa de negocio del proyecto **VolumeLab** (Proyecto Deloitte), const
 
 Este repositorio centraliza la autenticación y autorización por roles, la gestión del catálogo de ejercicios (con imágenes) y grupos musculares, la planificación por mesociclos y semanas, el registro granular de series (`1 fila = 1 serie`), el cálculo automático de métricas por serie, las valoraciones comunitarias, la exportación de sesiones (CSV/Excel), la auditoría y el cumplimiento del RGPD.
 
+El cliente web que consume esta API está en [`wfhgdev/volumelab-frontend`](https://github.com/wfhgdev/volumelab-frontend).
+
+---
+
+## Tabla de contenidos
+
+0. [Estado de los tests](#estado-de-los-tests)
+1. [Inicio rápido](#inicio-r%C3%A1pido)
+2. [Resumen del dominio](#resumen-del-dominio)
+3. [Estado de implementación](#estado-de-implementación)
+   - [Limitaciones técnicas conocidas](#limitaciones-t%C3%A9cnicas-conocidas)
+4. [Stack tecnológico](#stack-tecnol%C3%B3gico)
+5. [Seguridad, autenticación y autorización](#seguridad-autenticaci%C3%B3n-y-autorizaci%C3%B3n)
+6. [Roles y matriz detallada de permisos](#roles-y-matriz-detallada-de-permisos)
+7. [Requisitos funcionales (RF-01 a RF-17)](#requisitos-funcionales-rf-01-a-rf-17)
+8. [Reglas de negocio (RN-01 a RN-19)](#reglas-de-negocio-rn-01-a-rn-19)
+9. [Motor de cálculo y responsabilidades del backend](#motor-de-c%C3%A1lculo-y-responsabilidades-del-backend)
+10. [Modelo de datos](#modelo-de-datos)
+   - [Diagrama Entidad-Relación](#diagrama-entidad-relaci%C3%B3n)
+   - [Tipos enumerados (ENUM)](#tipos-enumerados-enum)
+   - [Tablas principales](#tablas-principales)
+   - [Vistas SQL](#vistas-sql)
+   - [Triggers de integridad y negocio](#triggers-de-integridad-y-negocio)
+11. [Auditoría automática y cumplimiento RGPD](#auditor%C3%ADa-autom%C3%A1tica-y-cumplimiento-rgpd)
+12. [Imágenes de ejercicios (Cloudinary)](#im%C3%A1genes-de-ejercicios-cloudinary)
+13. [Exportación de sesiones (CSV / Excel)](#exportaci%C3%B3n-de-sesiones-csv--excel)
+14. [Estructura del repositorio](#estructura-del-repositorio)
+15. [Manejo global de errores HTTP](#manejo-global-de-errores-http)
+16. [Catálogo de entidades y endpoints API (CRUD)](#cat%C3%A1logo-de-entidades-y-endpoints-api-crud)
+17. [Instalación, migraciones, seeders y ejecución local](#instalaci%C3%B3n-migraciones-seeders-y-ejecuci%C3%B3n-local)
+18. [Pruebas e integración continua](#pruebas-e-integraci%C3%B3n-continua)
+19. [Despliegue](#despliegue)
+20. [Solución de problemas](#soluci%C3%B3n-de-problemas)
+21. [Atribuciones](#atribuciones)
+22. [Equipo](#equipo)
+
 ---
 
 ## Estado de los tests
 
-> Esta sección se **actualiza automáticamente** al finalizar cada ejecución de GitHub Actions sobre `main`, `feature/**` y `fix/**` (ver [Pruebas e integración continua](#pruebas-e-integraci%C3%B3n-continua)). No la edites a mano: los cambios entre los marcadores se sobrescriben.
+> Esta sección se **actualiza automáticamente** al finalizar cada ejecución de GitHub Actions sobre `main`, `feature/**` y `fix/**` (ver [Pruebas e integración continua](#pruebas-e-integraci%C3%B3n-continua)). No la edites a mano: los cambios entre los marcadores se sobrescriben. La fecha de «Última actualización» se muestra en hora de Madrid (`Europe/Madrid`, con CET/CEST según la época del año).
 
 <!-- TEST-RESULTS:START -->
 [![Tests](https://github.com/wfhgdev/volumelab-backend/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/wfhgdev/volumelab-backend/actions/workflows/tests.yml)
@@ -116,38 +152,6 @@ Más detalle en [Instalación, migraciones, seeders y ejecución local](#instala
 
 ---
 
-## Tabla de contenidos
-
-0. [Estado de los tests](#estado-de-los-tests)
-1. [Resumen del dominio](#resumen-del-dominio)
-2. [Estado de implementación](#estado-de-implementación)
-3. [Stack tecnológico](#stack-tecnol%C3%B3gico)
-4. [Seguridad, autenticación y autorización](#seguridad-autenticaci%C3%B3n-y-autorizaci%C3%B3n)
-5. [Roles y matriz detallada de permisos](#roles-y-matriz-detallada-de-permisos)
-6. [Requisitos funcionales (RF-01 a RF-17)](#requisitos-funcionales-rf-01-a-rf-17)
-7. [Reglas de negocio (RN-01 a RN-19)](#reglas-de-negocio-rn-01-a-rn-19)
-8. [Motor de cálculo y responsabilidades del backend](#motor-de-c%C3%A1lculo-y-responsabilidades-del-backend)
-9. [Modelo de datos](#modelo-de-datos)
-   - [Diagrama Entidad-Relación](#diagrama-entidad-relaci%C3%B3n)
-   - [Tipos enumerados (ENUM)](#tipos-enumerados-enum)
-   - [Tablas principales](#tablas-principales)
-   - [Vistas SQL](#vistas-sql)
-   - [Triggers de integridad y negocio](#triggers-de-integridad-y-negocio)
-10. [Auditoría automática y cumplimiento RGPD](#auditor%C3%ADa-autom%C3%A1tica-y-cumplimiento-rgpd)
-11. [Imágenes de ejercicios (Cloudinary)](#im%C3%A1genes-de-ejercicios-cloudinary)
-12. [Exportación de sesiones (CSV / Excel)](#exportaci%C3%B3n-de-sesiones-csv--excel)
-13. [Estructura del repositorio](#estructura-del-repositorio)
-14. [Manejo global de errores HTTP](#manejo-global-de-errores-http)
-15. [Catálogo de entidades y endpoints API (CRUD)](#cat%C3%A1logo-de-entidades-y-endpoints-api-crud)
-16. [Instalación, migraciones, seeders y ejecución local](#instalaci%C3%B3n-migraciones-seeders-y-ejecuci%C3%B3n-local)
-17. [Pruebas e integración continua](#pruebas-e-integraci%C3%B3n-continua)
-18. [Despliegue](#despliegue)
-19. [Solución de problemas](#soluci%C3%B3n-de-problemas)
-20. [Atribuciones](#atribuciones)
-21. [Equipo](#equipo)
-
----
-
 ## Resumen del dominio
 
 **VolumeLab** permite a los usuarios planificar bloques de entrenamiento (*mesociclos* divididos en *semanas*), registrar sesiones con precisión serie a serie (tanto para ejercicios dinámicos como isométricos) y analizar su progresión real separando estrictamente **volumen**, **intensidad** y **series semanales ponderadas por grupo muscular**.
@@ -176,11 +180,13 @@ Este README describe tanto lo **implementado** como el alcance **definido en los
 | Exportación de **una sesión** a CSV / XLSX | ✅ Implementado | `GET /workout-sessions/{id}/export` (RF-15 parcial) |
 | Subida y borrado de imágenes de ejercicios (Cloudinary) | ✅ Implementado | `POST/DELETE /workouts/{id}/images` |
 | Seeders (admin, usuarios demo, catálogo 601 ejercicios, planificación, entrenamiento, valoraciones, auditoría) | ✅ Implementado | `python -m seeders.run` |
-| Peso corporal de la sesión calculado desde `weight_history` | ⚠️ Parcial | Hoy `current_bodyweight_kg` se recibe en el payload de la sesión; el cálculo automático desde `weight_history` (RN-01) queda como evolución |
-| Vistas SQL `v_session_score`, `v_workout_score`, `v_personal_record_history`, `v_current_personal_record` | ⚠️ No incluidas en migraciones | Están definidas en el esquema canónico v4, pero **ninguna migración Alembic las crea** y la API no las consume |
 | Analítica y progresión del usuario (RF-13), estadísticas globales de `ADMIN` (RF-14) | ⏳ Pendiente | Sin endpoints todavía |
 | Parametrización de fórmulas/límites por `ADMIN` (RF-07), alertas de cambios bruscos de carga (RF-11), duplicado de sesiones (RF-09) | ⏳ Pendiente | Sin endpoints todavía |
-| Exportación de analíticas y exportación global | ⏳ Pendiente | Depende de RF-13 |
+
+### Limitaciones técnicas conocidas
+
+- **Sin búsqueda por texto en los listados:** los filtros disponibles son por identificador, estado o visibilidad (ver [Paginación y filtros de listado](#paginación-y-filtros-de-listado)). Los clientes que buscan por nombre o título deben recorrer la paginación completa y filtrar por su cuenta; un parámetro de búsqueda en servidor lo evitaría.
+- **`static/favicon.png` no se sirve:** `app/main.py` no monta archivos estáticos, por lo que el favicon no se entrega.
 
 ---
 
@@ -303,7 +309,7 @@ El sistema diferencia entre dos roles de usuario: **`ADMIN`** y **`CLIENTE`**:
 | **RF-09** | Gestión y reutilización de sesiones | Alta de sesiones de entrenamiento (privadas sin límite; `CLIENTE` máx. 20 públicas), duplicación de sesiones previas y reutilización de ejercicios recientes. | ✅ alta · ⏳ duplicado |
 | **RF-10** | Registro y edición de series | Inserción, edición, reordenación y borrado de series individuales en `workout_set` mientras la sesión esté en estado `ABIERTO`: dinámicas (`added_weight_kg`, `reps`, `rir`, `note`) e isométricas (`duration_second`, carga/asistencia, `rir`, `note`). | ✅ |
 | **RF-11** | Alertas y validaciones | Validación en FastAPI/Pydantic y PostgreSQL para rechazar datos incompletos o incoherentes y emitir alertas ante cambios bruscos de carga respecto al historial del usuario. | ✅ validaciones · ⏳ alertas |
-| **RF-17** | Valoraciones públicas | Puntuación de 1 a 5 (un voto actualizable por usuario) sobre sesiones públicas (`session_rate`) y ejercicios públicos activos (`workout_rate`), exponiendo media y recuento (`GET /score`). | ✅ |
+| **RF-17** | Valoraciones públicas | Puntuación de 1 a 5 (un voto actualizable por usuario) sobre sesiones públicas (`session_rate`) y ejercicios públicos activos (`workout_rate`), exponiendo media y recuento (`GET /workout-rates/workout/{id}/score` y `GET /session-rates/session/{id}/score`). | ✅ |
 
 ### Motor de Cálculo, Analítica, Exportación, Auditoría y RGPD
 
@@ -391,29 +397,7 @@ Versión del esquema: **`v4` (20/11/2026)** — **12 tablas**, **16 relaciones**
 
 ### Diagrama Entidad-Relación
 
-```mermaid
-erDiagram
-    app_user ||--o{ weight_history : "registra"
-    app_user ||--o{ mesocycle : "planifica"
-    app_user ||--o{ workout_session : "realiza"
-    app_user ||--o{ session_rate : "valora"
-    app_user ||--o{ workout_rate : "valora"
-    app_user ||--o{ audit : "genera"
-    app_user |o--o{ workout : "crea (SET NULL)"
-    app_user |o--o{ muscle_group : "crea ADMIN (SET NULL)"
-
-    mesocycle ||--o{ training_week : "contiene"
-    training_week |o--o{ workout_session : "agrupa (SET NULL)"
-
-    workout_session ||--o{ workout_set : "compone"
-    workout_session ||--o{ session_rate : "recibe"
-
-    workout ||--o{ workout_set : "se ejecuta en (RESTRICT)"
-    workout ||--|{ muscle_workout : "implica"
-    workout ||--o{ workout_rate : "recibe"
-
-    muscle_group ||--o{ muscle_workout : "participa en"
-```
+![Diagrama DER](static/modeloDER.png)
 
 ### Tipos enumerados (`ENUM`)
 
@@ -447,7 +431,7 @@ erDiagram
 
 ### Vistas SQL
 
-> ⚠️ **Estado actual:** estas vistas forman parte del diseño del esquema canónico v4, pero **no las crea ninguna migración de Alembic** y la API aún no las consume. Las puntuaciones de `/session-rates/score` y `/workout-rates/score` se calculan con consultas agregadas equivalentes (`ROUND(AVG(rate), 2)` y `COUNT`) en `_rate_controller_base.py`. Si se desea materializarlas en base de datos, deben añadirse en una migración explícita con `op.execute(...)`.
+> ⚠️ **Estado actual:** estas vistas forman parte del diseño del esquema canónico v4, pero **no las crea ninguna migración de Alembic** y la API aún no las consume. Las puntuaciones de `GET /session-rates/session/{id}/score` y `GET /workout-rates/workout/{id}/score` se calculan con consultas agregadas equivalentes (`ROUND(AVG(rate), 2)` y `COUNT`) en `_rate_controller_base.py`. Si se desea materializarlas en base de datos, deben añadirse en una migración explícita con `op.execute(...)`.
 
 | Vista | Columnas expuestas | Propósito |
 | --- | --- | --- |
@@ -546,7 +530,9 @@ Authorization: Bearer <token>
 
 ```text
 volumelab-backend/
-├── .github/workflows/tests.yml   # CI: migraciones + suite pytest sobre PostgreSQL 16
+├── .github/
+│   ├── workflows/tests.yml       # CI: PostgreSQL 16, migraciones, pytest, informe JUnit y actualización del README
+│   └── scripts/update_readme_tests.py  # Genera la sección «Estado de los tests» a partir del JUnit XML
 ├── app/
 │   ├── api/                      # Routers FastAPI (13 módulos: 12 entidades + auth)
 │   ├── controllers/              # Lógica de negocio y operaciones de BD (+ base común de valoraciones)
@@ -562,8 +548,11 @@ volumelab-backend/
 │   ├── data/repdb_catalog.json   # Catálogo de 31 grupos musculares y 601 ejercicios
 │   ├── factories/                # Generadores de valoraciones aleatorias
 │   └── run.py                    # CLI: python -m seeders.run --entity <nombre>
-├── static/                       # Recursos estáticos (favicon)
+├── static/                       # favicon.png (no se sirve: main.py no monta archivos estáticos)
 ├── tests/                        # Suite automatizada (unitaria, integración, seguridad y BDD)
+│   ├── conftest.py               # BD desechable por sesión de pytest y fixtures de clientes/usuarios
+│   ├── postgres_fixtures.py      # Opción --run-postgres y fábrica de bases de datos aisladas
+│   ├── catalog_support.py        # Utilidades de catálogo para las pruebas
 │   └── features/                 # Escenarios BDD de mesociclo, semana de entrenamiento y series
 ├── alembic.ini                   # Configuración de migraciones Alembic
 ├── pytest.ini                    # Configuración de pytest (marcador `postgres`)
@@ -618,8 +607,8 @@ Todas las entidades del sistema cuentan con su ciclo de vida CRUD estandarizado 
 | **`muscle_group`** | `/muscle-groups/` | `POST`, `GET`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` | Catálogo maestro de grupos musculares. Creación exclusiva por `ADMIN`. Borrado físico protegido frente a asociaciones existentes. |
 | **`muscle_workout`** | `/muscle-workouts/` | `POST`, `GET`, `GET /{workout_id}/{muscle_group_id}`, `PUT /{workout_id}/{muscle_group_id}`, `DELETE /{workout_id}/{muscle_group_id}` | Asociación N:M con clave compuesta. Ponderación automática (`PRIMARIO`: 100, `SECUNDARIO`: 50, `TERCIARIO`: 10). Bloquea cambios si el ejercicio ya tiene series. |
 | **`workout_set`** | `/workout-sets/` | `POST`, `GET`, `GET /{id}`, `PUT /{id}`, `DELETE /{id}` | **1 fila = 1 serie.** Cálculo de peso efectivo, 1RM, %1RM y volumen. Bloqueado si la sesión está en estado `CERRADO`. |
-| **`workout_rate`** | `/workout-rates/` | `POST`, `POST /upsert`, `GET`, `GET /{id}`, `GET /score`, `GET /user`, `PUT /{id}`, `DELETE /{id}` | Puntuaciones de 1 a 5 en ejercicios públicos y activos. Nota media y recuento vía `GET /score`. |
-| **`session_rate`** | `/session-rates/` | `POST`, `POST /upsert`, `GET`, `GET /{id}`, `GET /score`, `GET /user`, `PUT /{id}`, `DELETE /{id}` | Puntuaciones de 1 a 5 en sesiones públicas. Nota media y recuento vía `GET /score`. |
+| **`workout_rate`** | `/workout-rates/` | `POST`, `POST /upsert`, `GET`, `GET /{id}`, `GET /workout/{id_workout}/score`, `GET /workout/{id_workout}/user/{user_id}`, `PUT /{id}`, `DELETE /{id}` | Puntuaciones de 1 a 5 en ejercicios públicos y activos. Nota media y recuento vía `.../score`; la valoración de un usuario concreto vía `.../user/{user_id}`. |
+| **`session_rate`** | `/session-rates/` | `POST`, `POST /upsert`, `GET`, `GET /{id}`, `GET /session/{id_workout_session}/score`, `GET /session/{id_workout_session}/user/{user_id}`, `PUT /{id}`, `DELETE /{id}` | Puntuaciones de 1 a 5 en sesiones públicas. Nota media y recuento vía `.../score`; la valoración de un usuario concreto vía `.../user/{user_id}`. |
 | **`audit`** | `/audits/` | `GET`, `GET /{id}` | Registro de trazabilidad append-only. Solo lectura para `ADMIN`; el resto de métodos no existen (`405`). |
 
 ### Paginación y filtros de listado
@@ -628,13 +617,20 @@ Todos los listados aceptan `skip` (por defecto `0`) y `limit` (por defecto `100`
 
 | Endpoint | Filtros disponibles |
 | --- | --- |
-| `GET /workout-sessions/` | `user_id`, `week_id`, `status`, `public` |
-| `GET /workouts/` | `created_by`, `type` (`DINAMICO` / `ISOMETRICO`) |
-| `GET /workout-sets/` | `session_id`, `exercise_id` |
+| `GET /app-users/` | — (solo paginación) |
+| `GET /weight-history/` | `user_id` |
 | `GET /mesocycles/` | `user_id`, `status` |
 | `GET /training-weeks/` | `mesocycle_id` |
-| `GET /weight-history/` | `user_id` |
+| `GET /workout-sessions/` | `user_id`, `week_id`, `status`, `public` |
+| `GET /workout-sets/` | `session_id`, `exercise_id` |
+| `GET /workouts/` | `created_by`, `type` (`DINAMICO` / `ISOMETRICO`), `public`, `state` |
+| `GET /muscle-groups/` | `created_by` |
+| `GET /muscle-workouts/` | `workout_id`, `muscle_group_id`, `muscle_role` |
+| `GET /workout-rates/` | `id_workout`, `user_id` |
+| `GET /session-rates/` | `id_workout_session`, `user_id` |
 | `GET /audits/` | `user_id`, `entity`, `record_id`, `action`, `date_from`, `date_to` |
+
+Los listados no admiten búsqueda por texto (ver [Limitaciones técnicas conocidas](#limitaciones-técnicas-conocidas)).
 
 ### Ejemplo de uso rápido (cURL)
 
@@ -665,7 +661,7 @@ curl -H "Authorization: Bearer $TOKEN" -o sesion.xlsx \
 ### 2. Clonar el repositorio y configurar el entorno virtual
 
 ```bash
-git clone <URL_DEL_REPOSITORIO_BACKEND>
+git clone https://github.com/wfhgdev/volumelab-backend.git
 cd volumelab-backend
 
 # Crear el entorno virtual
@@ -687,9 +683,9 @@ Crear un archivo `.env` en la raíz del proyecto a partir de `.env.example` (`cp
 
 ```env
 # Aplicación (obligatorias)
-APP_NAME=VolumeLab Backend
+APP_NAME=API_TEMPLATE
 APP_VERSION=1.0.0
-APP_DESCRIPTION=API REST para VolumeLab
+APP_DESCRIPTION=VOLUMEN_FASTAPI_BACKEND
 
 # Base de datos PostgreSQL (obligatorias)
 DB_HOST=localhost
@@ -719,7 +715,7 @@ CLOUDINARY_UPLOAD_FOLDER=volumelab/workouts
 
 | Variable | ¿Obligatoria? | Valor por defecto | Descripción |
 | --- | --- | --- | --- |
-| `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION` | Sí | — | Metadatos mostrados en OpenAPI (`/docs`). |
+| `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION` | Sí | — | Metadatos mostrados en OpenAPI (`/docs`). `.env.example` trae valores de plantilla (`API_TEMPLATE`, `VOLUMEN_FASTAPI_BACKEND`): cámbialos, por ejemplo por `VolumeLab Backend`. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Sí | — | Conexión a PostgreSQL. |
 | `DRIVER_NAME` | Sí | — | Dialecto SQLAlchemy; usar `postgresql+psycopg`. |
 | `SECRET_KEY` | Sí | — | Clave de firma JWT. |
@@ -819,7 +815,7 @@ Para autenticarte en Swagger, usa `POST /auth/login`, copia el `access_token` y 
 
 ### Ejecución local
 
-La suite (≈ 56 módulos de test y ≈ 486 casos entre unitarios, integración, control de acceso por roles y escenarios BDD en Gherkin) **requiere un PostgreSQL accesible** con las credenciales de tu `.env`: las pruebas crean una base de datos desechable (`volumelab_test_<hash>`), aplican `alembic upgrade heads` y la eliminan al terminar. El usuario necesita permiso `CREATEDB`.
+La suite (56 módulos de test y 849 casos: 737 sin el marcador `postgres` y 112 con él, entre unitarios, integración, control de acceso por roles y escenarios BDD en Gherkin) **requiere un PostgreSQL accesible** con las credenciales de tu `.env`: las pruebas crean una base de datos desechable (`volumelab_test_<hash>`), aplican `alembic upgrade heads` y la eliminan al terminar. El usuario necesita permiso `CREATEDB`.
 
 ```bash
 # Suite principal (unitarias, integración y BDD), sin las pruebas marcadas como `postgres`
@@ -830,6 +826,10 @@ pytest -v --run-postgres
 
 # Un módulo concreto
 pytest tests/test_workout_set_crud.py -v
+
+# Generar el informe JUnit y regenerar en local la sección «Estado de los tests»
+pytest -v --junitxml=test-results.xml
+python .github/scripts/update_readme_tests.py test-results.xml README.md
 ```
 
 - Las pruebas marcadas con `@pytest.mark.postgres` se **omiten** salvo que se pase `--run-postgres`.
@@ -840,13 +840,13 @@ pytest tests/test_workout_set_crud.py -v
 El workflow [`.github/workflows/tests.yml`](.github/workflows/tests.yml) se ejecuta en cada *push* a `main`, `master`, `feature/**` y `fix/**`, y en cada *pull request* hacia `main` / `master`:
 
 1. Levanta un servicio `postgres:16`.
-2. Instala Python 3.11 y las dependencias (`pip install -r requirements.txt`).
-3. Ejecuta `alembic upgrade heads`.
-4. Ejecuta `pytest -v`.
+2. Instala Python 3.11 (con caché de pip) y las dependencias (`pip install -r requirements.txt`).
+3. Ejecuta `alembic upgrade heads` (valida las migraciones; las pruebas crean además su propia base de datos desechable).
+4. Ejecuta `pytest -v --junitxml=test-results.xml`. No usa `--run-postgres`, así que las 112 pruebas `postgres` se omiten en CI.
 
-Tras la ejecución (aunque haya fallos), el workflow sube el informe `test-results.xml` como *artifact* y, **solo en *push* a `main`, `feature/**` o `fix/**`**, regenera la sección [Estado de los tests](#estado-de-los-tests) con [`.github/scripts/update_readme_tests.py`](.github/scripts/update_readme_tests.py) y hace un commit automático en esa misma rama `docs: update test results summary [skip ci]` (el `[skip ci]` evita ejecuciones en bucle). Al fusionar una rama de trabajo puede aparecer un conflicto en el bloque entre marcadores: resuélvelo quedándote con cualquiera de las dos versiones, porque el siguiente *push* a `main` lo regenera. Si `main` tiene protección de rama que impide el *push* del bot, hay que permitir a `github-actions[bot]` saltarse esa regla o cambiar a un flujo con Pull Request.
+Tras la ejecución (aunque haya fallos), el workflow sube el informe `test-results.xml` como *artifact* y, **solo en *push* a `main`, `feature/**` o `fix/**`**, regenera la sección [Estado de los tests](#estado-de-los-tests) con [`.github/scripts/update_readme_tests.py`](.github/scripts/update_readme_tests.py) y hace un commit automático en esa misma rama `docs: update test results summary [skip ci]` (el `[skip ci]` evita ejecuciones en bucle). En los *pull requests* no se modifica el README. La sección muestra la fecha de actualización en hora de Madrid (`Europe/Madrid`) y el script solo reescribe la **primera** pareja de marcadores (si faltan, termina con código 1 y el paso falla); si el sistema no dispone de la base de zonas horarias, usa UTC. En `requirements.txt` ya está `tzdata`, por lo que también funciona en Windows. Al fusionar una rama de trabajo puede aparecer un conflicto en el bloque entre marcadores: resuélvelo quedándote con cualquiera de las dos versiones, porque el siguiente *push* a `main` lo regenera. Si `main` tiene protección de rama que impide el *push* del bot, hay que permitir a `github-actions[bot]` saltarse esa regla o cambiar a un flujo con Pull Request.
 
-La configuración se inyecta mediante **GitHub Secrets** (*Settings → Secrets and variables → Actions*). Debes definir todos estos secretos para que el pipeline funcione: `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DRIVER_NAME`, `DB_ECHO`, `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CORS_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y `CLOUDINARY_UPLOAD_FOLDER`. Para el servicio de PostgreSQL de CI, `DB_HOST` suele ser `localhost`.
+La configuración se inyecta mediante **GitHub Secrets** (*Settings → Secrets and variables → Actions*). El workflow lee estos secretos: `DB_NAME` (nombre de la base del servicio PostgreSQL), `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, `CORS_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` y `CLOUDINARY_UPLOAD_FOLDER`. Para el servicio de PostgreSQL de CI, `DB_HOST` suele ser `localhost`. El resto de variables ya van fijadas en el propio workflow y **no** hace falta definirlas como secretos: `APP_NAME`, `APP_VERSION`, `APP_DESCRIPTION`, `DB_PORT` (`5432`), `DB_NAME` de la aplicación (`postgres`), `DRIVER_NAME` (`postgresql+psycopg`) y `DB_ECHO`. Los *pull requests* abiertos desde *forks* no reciben secretos y, por tanto, no podrán ejecutar la suite.
 
 ---
 
@@ -870,6 +870,8 @@ La configuración se inyecta mediante **GitHub Secrets** (*Settings → Secrets 
 | Error CORS en el navegador | `CORS_ORIGINS` no incluye el origen exacto (esquema + dominio, sin `/` final) | Corrige la variable y reinicia el servidor. |
 | `503` al subir imágenes | Variables `CLOUDINARY_*` sin configurar | Define las tres credenciales de Cloudinary. |
 | `401` con un token recién emitido | Token expirado, usuario bloqueado/eliminado o `SECRET_KEY` distinta entre procesos | Inicia sesión de nuevo y verifica que todos los procesos usan la misma `SECRET_KEY`. |
+| El informe de tests muestra 112 *skipped* | Las pruebas marcadas `postgres` solo se ejecutan con `--run-postgres` (el CI no lo usa) | En local: `pytest -v --run-postgres`. |
+| `/docs` muestra «API_TEMPLATE» como título | Se copió `.env.example` sin editar `APP_NAME` / `APP_DESCRIPTION` | Cambia ambos valores en tu `.env` y reinicia. |
 | `409` al borrar un ejercicio | Tiene series registradas (`ON DELETE RESTRICT`, **RN-06**) | Desactívalo con `state = false` en lugar de borrarlo. |
 
 ---
