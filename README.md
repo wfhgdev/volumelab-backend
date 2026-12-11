@@ -186,7 +186,6 @@ Este README describe tanto lo **implementado** como el alcance **definido en los
 ### Limitaciones técnicas conocidas
 
 - **Sin búsqueda por texto en los listados:** los filtros disponibles son por identificador, estado o visibilidad (ver [Paginación y filtros de listado](#paginación-y-filtros-de-listado)). Los clientes que buscan por nombre o título deben recorrer la paginación completa y filtrar por su cuenta; un parámetro de búsqueda en servidor lo evitaría.
-- **`static/favicon.png` no se sirve:** `app/main.py` no monta archivos estáticos, por lo que el favicon no se entrega.
 
 ---
 
@@ -692,7 +691,7 @@ DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=volumelab
 DB_USER=postgres
-DB_PASSWORD=qwerty
+DB_PASSWORD=******
 DRIVER_NAME=postgresql+psycopg
 DB_ECHO=False
 
@@ -704,7 +703,7 @@ CORS_ORIGINS=["http://localhost:5173","https://volumelab-frontend-xi.vercel.app"
 
 # Administrador inicial (usado por el seeder)
 ADMIN_EMAIL=admin@volumelab.com
-ADMIN_PASSWORD=Admin1234!
+ADMIN_PASSWORD=**********
 
 # Cloudinary (opcionales: solo para imágenes de ejercicios)
 CLOUDINARY_CLOUD_NAME=tu_cloud_name_de_cloudinary
@@ -723,7 +722,7 @@ CLOUDINARY_UPLOAD_FOLDER=volumelab/workouts
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | No | `60` | Vida del token de acceso. |
 | `CORS_ORIGINS` | No | `["http://localhost:5173"]` | Lista JSON o cadena separada por comas. |
 | `DB_ECHO` | No | `False` | Log de SQL de SQLAlchemy (no activar en producción). |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | No | `admin@volumelab.com` / `Admin1234!` | Credenciales del seeder del administrador. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | No | `admin@volumelab.com` / `********` | Credenciales del seeder del administrador. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | No | `None` | Sin ellas, las operaciones de imagen responden `503`. |
 | `CLOUDINARY_UPLOAD_FOLDER` | No | `volumelab/workouts` | Carpeta raíz en Cloudinary. |
 
@@ -766,7 +765,7 @@ python -m seeders.run --entity admin
 
 *(En Windows PowerShell: `.\env\Scripts\python -m seeders.run --entity admin`)*
 
-- **Credenciales por defecto:** las definidas en `ADMIN_EMAIL` / `ADMIN_PASSWORD` (`admin@volumelab.com` / `Admin1234!`), con **Rol:** `ADMIN` y **Estado:** `ACTIVO`.
+- **Credenciales por defecto:** las definidas en `ADMIN_EMAIL` / `ADMIN_PASSWORD` (`admin@volumelab.com` / `********`), con **Rol:** `ADMIN` y **Estado:** `ACTIVO`.
 - **Idempotencia:** El script puede ejecutarse múltiples veces de forma segura. Si el email ya existe (búsqueda insensible a mayúsculas/minúsculas), no duplica ni modifica el usuario.
 
 Entidades disponibles para `python -m seeders.run --entity <nombre>` (por defecto `all`):
@@ -774,7 +773,7 @@ Entidades disponibles para `python -m seeders.run --entity <nombre>` (por defect
 | Entidad | Qué puebla |
 | --- | --- |
 | `admin` | Usuario administrador inicial. |
-| `users` | Usuarios demo `CLIENTE` (incluido uno `BLOQUEADO`, `bloqueado@volumelab.com`) con contraseña `Client1234!`. |
+| `users` | Usuarios demo `CLIENTE` (incluido uno `BLOQUEADO`, `bloqueado@volumelab.com`) con contraseña `*********`. |
 | `catalog` | Catálogo oficial: **31 grupos musculares** y **601 ejercicios** con ponderación muscular e imágenes (RepDB). |
 | `weight_history` | Registros de peso corporal de los usuarios demo. |
 | `planning` | Mesociclos y semanas de entrenamiento. |
